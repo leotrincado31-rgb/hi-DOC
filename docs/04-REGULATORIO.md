@@ -15,7 +15,12 @@
 - **Transcripción y borrador de historia clínica**: es documentación; riesgo regulatorio bajo.
 - **Diferenciales, estudios y alarmas sugeridos**: es la zona gris. Influye en la conducta clínica; depende de cómo se presente (apoyo que el médico puede revisar y entender vs. recomendación opaca), del riesgo y de la clasificación que determine ANMAT.
 - Cómo está diseñado hoy para reducir el riesgo: sugiere, no decide; muestra el fundamento y las fuentes recuperadas; el médico acepta/rechaza; no receta ni modifica la HC; todo queda auditado.
-- En el doc 01 se mencionó una disposición de ANMAT; **verificar cuál es la norma vigente aplicable a software** (el número exacto debe confirmarlo el consultor).
+- **Fuentes verificadas (búsqueda web, material secundario; falta leer los textos oficiales completos):**
+  - ANMAT regula medicamentos **y también productos médicos** ([ANMAT – Productos Médicos](https://www.argentina.gob.ar/anmat/regulados/productos-medicos)).
+  - La [Disposición 9688/2019](https://www.argentina.gob.ar/normativa/nacional/norma-332646/texto) es el régimen **general** de inscripción de productos médicos Clase I a IV; **no es específica de software** (corrijo una imprecisión previa).
+  - Según un [análisis de estudio jurídico](https://abogados.com.ar/inteligencia-artificial-y-software-medico-en-argentina-desafios-regulatorios-para-el-regimen-de-productos-medicos/40131), la Disposición ANMAT 64/2025 habría incorporado la definición de *Software as a Medical Device* (Res. GMC 25/2021); el software con finalidad médica queda sujeto a clasificación por riesgo y registro. **Confirmar el texto vigente.**
+  - ANMAT informó al [IMDRF](https://www.imdrf.org/sites/default/files/2024-10/Argentina%20%28ANMAT%29.pdf) que prevé guías de SaMD/aprendizaje automático; su estado actual debe consultarse en el sitio oficial.
+- **Conclusión provisoria:** registrar o no depende del **uso previsto y las funciones**, no del hecho de ser software. Un producto de gestión/documentación probablemente no requiera registro; las sugerencias diagnósticas son lo que podría activarlo. Eso lo determina ANMAT o un consultor, no este documento.
 - **Pasos**: (1) redactar el *uso previsto*; (2) pedir un encuadre/consulta formal a ANMAT o a un consultor; (3) si corresponde registrar: expediente técnico, gestión de riesgos, sistema de calidad (ISO 13485), evaluación clínica, ciberseguridad.
 
 ### Uso previsto propuesto (borrador para validar)
