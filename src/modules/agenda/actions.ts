@@ -1,0 +1,102 @@
+'use server';
+import { z } from 'zod';
+import { revalidatePath } from 'next/cache';
+import { Prisma } from '@prisma/client';
+import { db } from '@/lib/db';
+import { requireRole } from '@/lib/session';
+import { audit } from '@/lib/audit';
+import { getAvailableSlots } from './slots';
+import { randomUUID } from 'node:crypto';
+
+export type ActionState = { error?: string; ok?: string } | undefined;
+
+export async function bookAppointment(_: ActionState, fd: FormData): Promise<ActionState> {
+  const s = await requireRole('PATIENT');
+  const p = z.object({ doctorId: z.string(), startsAt: z.coerce.date(), type: z.enum(['IN_PERSON', 'VIRTUAL']), reason: z.string().max(300).optional() }).safeParse(Object.fromEntries(fd));
+  if (!p.success) return { error: 'Datos de turno inválidos' };
+  const patient = await db.patient.findUnique({ where: { userId: s.uid } });
+  if (!patient) return { error: 'Perfil de paciente no encontrado' };
+  // Re-validar contra la disponibilidad real (no confiar en el cliente)
+  const slots = await getAvailableSlots(p.data.doctorId, 30);
+  const slot = slots.find((x) => x.startsAt.getTime() === p.data.startsAt.getTime());
+  if (!slot) return { error: 'Ese horario ya no está disponible. Elegí otro.' };
+  try {
+    const appt = await db.appointment.create({
+      data: { doctorId: p.data.doctorId, patientId: patient.id, startsAt: slot.startsAt, endsAt: slot.endsAt, type: slot.type, reason: p.data.reason,
+        videoRoom: slot.type === 'VIRTUAL' ? randomUUID() : null },
+    });
+    // Reservar con un médico crea la relación asistencial: habilita acceso a la HC (revocable por el paciente)
+    await db.patientAccessGrant.upsert({
+      where: { patientId_doctorId: { patientId: patient.id, doctorId: p.data.doctorId } },
+      create: { patientId: patient.id, doctorId: p.data.doctorId }, update: { revokedAt: null },
+    });
+    await audit(s.uid, 'APPT_BOOK', 'Appointment', appt.id);
+  } catch (e) {
+    // La restricción EXCLUDE de la BD frena dobles reservas concurrentes
+    if (e instanceof Prisma.PrismaClientKnownRequestError || String(e).includes('appointment_no_overlap')) return { error: 'Ese horario acaba de ser reservado. Elegí otro.' };
+    throw e;
+  }
+  revalidatePath('/paciente/turnos');
+  return { ok: 'Turno reservado. Lo ves en “Mis turnos”.' };
+}
+
+export async function cancelAppointment(fd: FormData) {
+  const s = await requireRole('PATIENT', 'DOCTOR');
+  const id = String(fd.get('id'));
+  const a = await db.appointment.findUnique({ where: { id }, include: { patient: true, doctor: true } });
+  if (!a) return;
+  const byPatient = s.role === 'PATIENT' && a.patient.userId === s.uid;
+  const byDoctor = s.role === 'DOCTOR' && a.doctor.userId === s.uid;
+  if (!byPatient && !byDoctor) return; // sin permiso
+  if (!['SCHEDULED', 'CONFIRMED'].includes(a.status)) return;
+  await db.appointment.update({ where: { id }, data: { status: byPatient ? 'CANCELLED_BY_PATIENT' : 'CANCELLED_BY_DOCTOR' } });
+  await audit(s.uid, 'APPT_CANCEL', 'Appointment', id);
+  revalidatePath('/paciente/turnos'); revalidatePath('/doctor/agenda');
+}
+
+export async function setAppointmentStatus(fd: FormData) {
+  const s = await requireRole('DOCTOR');
+  const id = String(fd.get('id')); const status = z.enum(['CONFIRMED', 'NO_SHOW', 'COMPLETED']).parse(fd.get('status'));
+  const a = await db.appointment.findUnique({ where: { id }, include: { doctor: true } });
+  if (!a || a.doctor.userId !== s.uid) return;
+  await db.appointment.update({ where: { id }, data: { status, ...(status === 'COMPLETED' ? { reviewToken: randomUUID() } : {}) } });
+  revalidatePath('/doctor/agenda'); revalidatePath('/doctor');
+}
+
+const rule = z.object({ weekday: z.coerce.number().int().min(0).max(6), start: z.string().regex(/^\d{2}:\d{2}$/), end: z.string().regex(/^\d{2}:\d{2}$/), type: z.enum(['IN_PERSON', 'VIRTUAL']) });
+const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+
+export async function addAvailability(_: ActionState, fd: FormData): Promise<ActionState> {
+  const s = await requireRole('DOCTOR');
+  const p = rule.safeParse(Object.fromEntries(fd));
+  if (!p.success) return { error: 'Horario inválido' };
+  const startMin = toMin(p.data.start), endMin = toMin(p.data.end);
+  if (endMin <= startMin) return { error: 'La hora de fin debe ser posterior al inicio' };
+  const doc = await db.doctor.findUniqueOrThrow({ where: { userId: s.uid } });
+  const overlap = await db.availabilityRule.findFirst({ where: { doctorId: doc.id, weekday: p.data.weekday, startMin: { lt: endMin }, endMin: { gt: startMin } } });
+  if (overlap) return { error: 'Se superpone con otro bloque horario de ese día' };
+  await db.availabilityRule.create({ data: { doctorId: doc.id, weekday: p.data.weekday, startMin, endMin, type: p.data.type } });
+  revalidatePath('/doctor/agenda');
+  return { ok: 'Horario agregado' };
+}
+export async function removeAvailability(fd: FormData) {
+  const s = await requireRole('DOCTOR');
+  const doc = await db.doctor.findUniqueOrThrow({ where: { userId: s.uid } });
+  await db.availabilityRule.deleteMany({ where: { id: String(fd.get('id')), doctorId: doc.id } });
+  revalidatePath('/doctor/agenda');
+}
+export async function addTimeBlock(_: ActionState, fd: FormData): Promise<ActionState> {
+  const s = await requireRole('DOCTOR');
+  const p = z.object({ from: z.coerce.date(), to: z.coerce.date(), reason: z.string().max(100).optional() }).safeParse(Object.fromEntries(fd));
+  if (!p.success || p.data.to <= p.data.from) return { error: 'Rango de fechas inválido' };
+  const doc = await db.doctor.findUniqueOrThrow({ where: { userId: s.uid } });
+  await db.timeBlock.create({ data: { doctorId: doc.id, startsAt: p.data.from, endsAt: p.data.to, reason: p.data.reason } });
+  revalidatePath('/doctor/agenda');
+  return { ok: 'Bloqueo creado' };
+}
+export async function removeTimeBlock(fd: FormData) {
+  const s = await requireRole('DOCTOR');
+  const doc = await db.doctor.findUniqueOrThrow({ where: { userId: s.uid } });
+  await db.timeBlock.deleteMany({ where: { id: String(fd.get('id')), doctorId: doc.id } });
+  revalidatePath('/doctor/agenda');
+}

@@ -1,0 +1,595 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  PATIENT
+  DOCTOR
+  CLINIC_ADMIN
+  ADMIN
+  SUPPORT
+}
+enum VerificationStatus {
+  UNVERIFIED
+  PENDING
+  VERIFIED
+  REJECTED
+}
+enum Modality {
+  IN_PERSON
+  VIRTUAL
+  BOTH
+}
+enum AppointmentStatus {
+  SCHEDULED
+  CONFIRMED
+  CANCELLED_BY_PATIENT
+  CANCELLED_BY_DOCTOR
+  NO_SHOW
+  IN_PROGRESS
+  COMPLETED
+}
+enum AppointmentType {
+  IN_PERSON
+  VIRTUAL
+}
+enum EncounterStatus {
+  DRAFT
+  SIGNED
+}
+enum ConsentType {
+  DATA_PROCESSING
+  TELEMEDICINE
+  AI_ASSIST
+  AUDIO_PROCESSING
+  SHARE_RECORD
+}
+enum DocCategory {
+  LAB
+  IMAGING
+  REPORT
+  PRESCRIPTION
+  CERTIFICATE
+  PHOTO
+  OTHER
+}
+enum GeneratedDocType {
+  CERTIFICATE
+  REST_CERTIFICATE
+  ATTENDANCE
+  STUDY_ORDER
+  REFERRAL
+  REPORT
+  SUMMARY
+  PRESCRIPTION
+}
+enum ReviewStatus {
+  PENDING
+  PUBLISHED
+  REJECTED
+  FLAGGED
+}
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELED
+}
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+enum AiSuggestionStatus {
+  PROPOSED
+  ACCEPTED
+  REJECTED
+}
+enum ComplaintStatus {
+  OPEN
+  IN_REVIEW
+  RESOLVED
+  DISMISSED
+}
+
+model Country {
+  code       String @id            // ISO-3166 alpha-2: AR, UY, CL...
+  name       String
+  dataRegion String @default("sa-east")
+  currency   String @default("ARS")
+  users      User[]
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  passwordHash  String
+  role          Role
+  firstName     String
+  lastName      String
+  phone         String?
+  countryCode   String    @default("AR")
+  country       Country   @relation(fields: [countryCode], references: [code])
+  emailVerified Boolean   @default(false)
+  active        Boolean   @default(true)
+  failedLogins  Int       @default(0)
+  lockedUntil   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  doctor        Doctor?
+  patient       Patient?
+  consents      Consent[]
+  auditLogs     AuditLog[]
+  resetTokens   PasswordReset[]
+  complaints    Complaint[]
+}
+
+model PasswordReset {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+}
+
+model Specialty {
+  id      String @id @default(cuid())
+  name    String @unique
+  slug    String @unique
+  doctors DoctorSpecialty[]
+}
+
+model InsuranceProvider {
+  id      String @id @default(cuid())
+  name    String @unique
+  kind    String @default("OBRA_SOCIAL") // OBRA_SOCIAL | PREPAGA
+  doctors DoctorInsurance[]
+}
+
+model Doctor {
+  id               String   @id @default(cuid())
+  userId           String   @unique
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  slug             String   @unique
+  photoUrl         String?
+  bio              String?
+  licenseNumber    String
+  licenseJurisdiction String
+  university       String?
+  degree           String?
+  languages        String[] @default(["es"])
+  modality         Modality @default(BOTH)
+  consultationFee  Int?               // en moneda local (centavos no; pesos enteros)
+  currency         String   @default("ARS")
+  additionalInfo   String?
+  verification     VerificationStatus @default(UNVERIFIED)
+  verifiedAt       DateTime?
+  slotMinutes      Int      @default(30)
+  acceptingNew     Boolean  @default(true)
+  planId           String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  specialties   DoctorSpecialty[]
+  insurances    DoctorInsurance[]
+  educations    Education[]
+  institutions  Institution[]
+  credentials   DoctorCredential[]
+  locations     Location[]
+  availability  AvailabilityRule[]
+  blocks        TimeBlock[]
+  appointments  Appointment[]
+  encounters    Encounter[]
+  reviews       Review[]
+  subscription  Subscription?
+  accessGrants  PatientAccessGrant[]
+  generatedDocs GeneratedDocument[]
+  aiSessions    AiSession[]
+  favorites     FavoriteDoctor[]
+
+  @@index([verification])
+}
+
+model DoctorSpecialty {
+  doctorId    String
+  specialtyId String
+  isPrimary   Boolean @default(false)
+  doctor      Doctor    @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  specialty   Specialty @relation(fields: [specialtyId], references: [id])
+  @@id([doctorId, specialtyId])
+}
+
+model DoctorInsurance {
+  doctorId   String
+  insuranceId String
+  doctor     Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  insurance  InsuranceProvider @relation(fields: [insuranceId], references: [id])
+  @@id([doctorId, insuranceId])
+}
+
+model Education {
+  id        String @id @default(cuid())
+  doctorId  String
+  doctor    Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  kind      String   // GRADO | POSGRADO | RESIDENCIA | CURSO | CERTIFICACION
+  title     String
+  institution String?
+  year      Int?
+}
+
+model Institution {
+  id       String @id @default(cuid())
+  doctorId String
+  doctor   Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  name     String
+  kind     String @default("CONSULTORIO") // HOSPITAL | CLINICA | CONSULTORIO
+  role     String?
+}
+
+model DoctorCredential {
+  id          String @id @default(cuid())
+  doctorId    String
+  doctor      Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  label       String
+  storageKey  String
+  mimeType    String
+  reviewed    Boolean @default(false)
+  reviewNote  String?
+  createdAt   DateTime @default(now())
+}
+
+model Location {
+  id        String @id @default(cuid())
+  doctorId  String
+  doctor    Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  name      String
+  address   String
+  city      String
+  province  String?
+  countryCode String @default("AR")
+  lat       Float
+  lng       Float
+  @@index([city])
+  @@index([lat, lng])
+}
+
+model AvailabilityRule {
+  id        String @id @default(cuid())
+  doctorId  String
+  doctor    Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  weekday   Int      // 0=domingo ... 6=sábado
+  startMin  Int      // minutos desde 00:00 (hora local del consultorio)
+  endMin    Int
+  type      AppointmentType @default(IN_PERSON)
+  @@index([doctorId, weekday])
+}
+
+model TimeBlock {
+  id        String @id @default(cuid())
+  doctorId  String
+  doctor    Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  startsAt  DateTime
+  endsAt    DateTime
+  reason    String?  // vacaciones, descanso, bloqueo
+  @@index([doctorId, startsAt])
+}
+
+model Patient {
+  id          String @id @default(cuid())
+  userId      String @unique
+  user        User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  documentNumber String?
+  birthDate   DateTime?
+  sex         String?
+  city        String?
+  insuranceName String?
+  insuranceNumber String?
+  history     String?          // antecedentes (texto libre, cifrado en app)
+  createdAt   DateTime @default(now())
+
+  allergies    PatientAllergy[]
+  medications  PatientMedication[]
+  appointments Appointment[]
+  encounters   Encounter[]
+  documents    MedicalDocument[]
+  accessGrants PatientAccessGrant[]
+  reviews      Review[]
+  favorites    FavoriteDoctor[]
+}
+
+model FavoriteDoctor {
+  patientId String
+  doctorId  String
+  patient   Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctor    Doctor  @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  @@id([patientId, doctorId])
+}
+
+model PatientAllergy {
+  id        String @id @default(cuid())
+  patientId String
+  patient   Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  substance String
+  reaction  String?
+  severity  String?
+}
+
+model PatientMedication {
+  id        String @id @default(cuid())
+  patientId String
+  patient   Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  name      String
+  dose      String?
+  frequency String?
+  active    Boolean @default(true)
+}
+
+// Autorización explícita del paciente (o relación asistencial) para que un médico vea su HC.
+model PatientAccessGrant {
+  id        String @id @default(cuid())
+  patientId String
+  doctorId  String
+  patient   Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctor    Doctor  @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  grantedAt DateTime @default(now())
+  revokedAt DateTime?
+  @@unique([patientId, doctorId])
+}
+
+model Consent {
+  id        String @id @default(cuid())
+  userId    String
+  user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      ConsentType
+  version   String
+  granted   Boolean
+  appointmentId String?
+  ip        String?
+  createdAt DateTime @default(now())
+  @@index([userId, type])
+}
+
+model Appointment {
+  id         String @id @default(cuid())
+  doctorId   String
+  patientId  String
+  doctor     Doctor  @relation(fields: [doctorId], references: [id])
+  patient    Patient @relation(fields: [patientId], references: [id])
+  startsAt   DateTime
+  endsAt     DateTime
+  type       AppointmentType
+  status     AppointmentStatus @default(SCHEDULED)
+  reason     String?
+  cancelReason String?
+  videoRoom  String?
+  reviewToken String? @unique       // un solo uso, habilita opinión anónima verificada
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  encounter  Encounter?
+  review     Review?
+
+  @@index([doctorId, startsAt])
+  @@index([patientId, startsAt])
+}
+
+model Encounter {
+  id            String @id @default(cuid())
+  patientId     String
+  doctorId      String
+  appointmentId String? @unique
+  patient       Patient @relation(fields: [patientId], references: [id])
+  doctor        Doctor  @relation(fields: [doctorId], references: [id])
+  appointment   Appointment? @relation(fields: [appointmentId], references: [id])
+  status        EncounterStatus @default(DRAFT)
+  // Campos clínicos cifrados (AES-256-GCM, base64) — ver src/lib/crypto.ts
+  reasonEnc        String?
+  presentIllnessEnc String?
+  historyEnc       String?
+  examEnc          String?
+  impressionEnc    String?
+  planEnc          String?
+  createdByAi      Boolean @default(false)
+  startedAt     DateTime @default(now())
+  signedAt      DateTime?
+  durationSec   Int?
+  createdAt     DateTime @default(now())
+
+  diagnoses  Diagnosis[]
+  documents  MedicalDocument[]
+  generated  GeneratedDocument[]
+  aiSession  AiSession?
+
+  @@index([patientId, startedAt])
+  @@index([doctorId, startedAt])
+}
+
+model Diagnosis {
+  id          String @id @default(cuid())
+  encounterId String
+  encounter   Encounter @relation(fields: [encounterId], references: [id], onDelete: Cascade)
+  code        String?   // CIE-10
+  label       String
+  kind        String @default("PRESUNTIVO") // PRESUNTIVO | CONFIRMADO | DIFERENCIAL
+}
+
+model MedicalDocument {
+  id          String @id @default(cuid())
+  patientId   String
+  patient     Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  encounterId String?
+  encounter   Encounter? @relation(fields: [encounterId], references: [id])
+  uploadedBy  String
+  category    DocCategory @default(OTHER)
+  title       String
+  storageKey  String
+  mimeType    String
+  sizeBytes   Int
+  ocrText     String?
+  ocrStatus   String @default("NONE") // NONE | PENDING | DONE | UNAVAILABLE
+  takenAt     DateTime?
+  createdAt   DateTime @default(now())
+  @@index([patientId, category])
+}
+
+model GeneratedDocument {
+  id          String @id @default(cuid())
+  doctorId    String
+  encounterId String?
+  doctor      Doctor @relation(fields: [doctorId], references: [id])
+  encounter   Encounter? @relation(fields: [encounterId], references: [id])
+  patientId   String
+  type        GeneratedDocType
+  bodyJson    String   // contenido estructurado
+  verifyCode  String   @unique
+  issuedAt    DateTime @default(now())
+}
+
+model Review {
+  id            String @id @default(cuid())
+  appointmentId String @unique
+  appointment   Appointment @relation(fields: [appointmentId], references: [id])
+  doctorId      String
+  patientId     String   // interno: NUNCA se expone públicamente
+  doctor        Doctor  @relation(fields: [doctorId], references: [id])
+  patient       Patient @relation(fields: [patientId], references: [id])
+  qualityOfCare Int
+  waitTime      Int
+  punctuality   Int
+  treatment     Int
+  facilities    Int
+  timeDedicated Int
+  feeTransparency Int
+  extraCharged  Boolean @default(false)
+  extraWasInformed Boolean?
+  comment       String?
+  status        ReviewStatus @default(PENDING)
+  createdAt     DateTime @default(now())
+  reply         ReviewReply?
+  @@index([doctorId, status])
+}
+
+model ReviewReply {
+  id       String @id @default(cuid())
+  reviewId String @unique
+  review   Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  body     String
+  createdAt DateTime @default(now())
+  reviewRequested Boolean @default(false)
+}
+
+model Plan {
+  id          String @id @default(cuid())
+  code        String @unique     // FREE | PREMIUM | CLINIC
+  name        String
+  audience    String @default("DOCTOR")
+  priceMonthly Int    @default(0)  // en moneda local, editable desde admin
+  currency    String @default("ARS")
+  limits      Json                 // { videoMinutesMonthly, storageMb, aiEnabled, ... }
+  active      Boolean @default(true)
+  subscriptions Subscription[]
+}
+
+model Subscription {
+  id        String @id @default(cuid())
+  doctorId  String @unique
+  doctor    Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  planId    String
+  plan      Plan   @relation(fields: [planId], references: [id])
+  status    SubscriptionStatus @default(ACTIVE)
+  provider  String?   // mercadopago | stripe
+  providerRef String?
+  currentPeriodEnd DateTime?
+  createdAt DateTime @default(now())
+  payments  Payment[]
+}
+
+model Payment {
+  id        String @id @default(cuid())
+  subscriptionId String
+  subscription   Subscription @relation(fields: [subscriptionId], references: [id])
+  amount    Int
+  currency  String
+  status    PaymentStatus @default(PENDING)
+  providerRef String?
+  createdAt DateTime @default(now())
+}
+
+model UsageCounter {
+  id        String @id @default(cuid())
+  doctorId  String
+  metric    String   // storage_bytes | video_minutes | ai_tokens
+  period    String   // YYYY-MM
+  value     BigInt   @default(0)
+  @@unique([doctorId, metric, period])
+}
+
+model AiSession {
+  id          String @id @default(cuid())
+  doctorId    String
+  encounterId String @unique
+  doctor      Doctor @relation(fields: [doctorId], references: [id])
+  encounter   Encounter @relation(fields: [encounterId], references: [id])
+  activatedAt DateTime @default(now())
+  endedAt     DateTime?
+  patientConsentId String?
+  suggestions AiSuggestion[]
+}
+
+model AiSuggestion {
+  id          String @id @default(cuid())
+  sessionId   String
+  session     AiSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  kind        String   // QUESTION | DIFFERENTIAL | STUDY | INTERACTION | ALARM | REFERRAL
+  content     String
+  rationale   String?
+  evidenceLevel String?
+  sourceRef   String?   // sólo referencias recuperadas de fuentes reales
+  status      AiSuggestionStatus @default(PROPOSED)
+  createdAt   DateTime @default(now())
+}
+
+model AiUsage {
+  id        String @id @default(cuid())
+  doctorId  String
+  provider  String
+  model     String
+  tokensIn  Int
+  tokensOut Int
+  costUsd   Float?
+  createdAt DateTime @default(now())
+  @@index([doctorId, createdAt])
+}
+
+model Complaint {
+  id        String @id @default(cuid())
+  userId    String
+  user      User   @relation(fields: [userId], references: [id])
+  subject   String
+  body      String
+  status    ComplaintStatus @default(OPEN)
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id        String @id @default(cuid())
+  userId    String?
+  user      User?  @relation(fields: [userId], references: [id])
+  action    String   // p.ej. HC_READ, HC_WRITE, DOC_DOWNLOAD, ADMIN_VERIFY
+  entity    String?
+  entityId  String?
+  ip        String?
+  meta      Json?
+  createdAt DateTime @default(now())
+  @@index([userId, createdAt])
+  @@index([entity, entityId])
+}

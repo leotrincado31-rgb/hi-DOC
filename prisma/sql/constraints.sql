@@ -1,0 +1,9 @@
+-- Restricciones que Prisma no expresa. Se aplican con `npm run db:constraints` (idempotente).
+CREATE EXTENSION IF NOT EXISTS btree_gist;
+ALTER TABLE "Appointment" DROP CONSTRAINT IF EXISTS appointment_no_overlap;
+-- Un médico no puede tener dos turnos activos superpuestos (garantía a nivel BD, a prueba de carreras).
+ALTER TABLE "Appointment" ADD CONSTRAINT appointment_no_overlap
+  EXCLUDE USING gist ("doctorId" WITH =, tsrange("startsAt","endsAt") WITH &&)
+  WHERE (status IN ('SCHEDULED','CONFIRMED','IN_PROGRESS','COMPLETED'));
+ALTER TABLE "Appointment" DROP CONSTRAINT IF EXISTS appointment_valid_range;
+ALTER TABLE "Appointment" ADD CONSTRAINT appointment_valid_range CHECK ("endsAt" > "startsAt");
