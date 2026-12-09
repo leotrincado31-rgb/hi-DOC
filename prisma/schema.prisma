@@ -353,6 +353,8 @@ model Consent {
   version   String
   granted   Boolean
   appointmentId String?
+  encounterId   String?
+  recordedBy    String?   // userId del profesional que registró el consentimiento del paciente
   ip        String?
   createdAt DateTime @default(now())
   @@index([userId, type])
@@ -546,6 +548,9 @@ model AiSession {
   activatedAt DateTime @default(now())
   endedAt     DateTime?
   patientConsentId String?
+  audioConsent Boolean @default(false)
+  transcriptEnc String?   // cifrado; se elimina al firmar la consulta (minimización de datos)
+  engine      String?    // rules | llm
   suggestions AiSuggestion[]
 }
 
@@ -558,6 +563,7 @@ model AiSuggestion {
   rationale   String?
   evidenceLevel String?
   sourceRef   String?   // sólo referencias recuperadas de fuentes reales
+  origin      String?   // rules | llm
   status      AiSuggestionStatus @default(PROPOSED)
   createdAt   DateTime @default(now())
 }

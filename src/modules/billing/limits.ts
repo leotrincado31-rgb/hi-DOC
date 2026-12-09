@@ -1,7 +1,8 @@
 import { db } from '@/lib/db';
 
-export type PlanLimits = { aiEnabled: boolean; storageMb: number; videoMinutesMonthly: number; maxDocsPerMonth: number };
-export const DEFAULT_FREE: PlanLimits = { aiEnabled: false, storageMb: 500, videoMinutesMonthly: 300, maxDocsPerMonth: 100 };
+export type PlanLimits = { aiEnabled: boolean; storageMb: number; videoMinutesMonthly: number; maxDocsPerMonth: number; aiTokensMonthly?: number };
+export const DEFAULT_FREE: PlanLimits = { aiEnabled: false, storageMb: 500, videoMinutesMonthly: 300, maxDocsPerMonth: 100, aiTokensMonthly: 0 };
+export const DEFAULT_AI_TOKENS = 1_000_000; // si el plan habilita IA y no define tope
 
 /** Límites del plan vigente del médico. Se leen de la BD (editables desde el panel admin, sin tocar código). */
 export async function limitsFor(doctorId: string): Promise<PlanLimits> {

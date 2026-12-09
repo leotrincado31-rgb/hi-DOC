@@ -5,6 +5,7 @@ import { PageTitle, fmtTime } from '@/components/Shell';
 import { toUtc, localParts } from '@/modules/agenda/slots';
 import { aiStatus } from '@/modules/ai/provider';
 import { setAppointmentStatus } from '@/modules/agenda/actions';
+import { startEncounter } from '@/modules/clinical/actions';
 
 export default async function Dashboard() {
   const { doctor } = await currentDoctor();
@@ -26,7 +27,7 @@ export default async function Dashboard() {
       <section><h2 className="mb-2 font-bold text-brand-900">Pacientes de hoy</h2>
         <div className="space-y-2">{today.map((a) => <div key={a.id} className="card flex flex-wrap items-center justify-between gap-2"><div><b>{fmtTime(a.startsAt)} · {a.patient.user.firstName} {a.patient.user.lastName}</b>
           <p className="text-xs text-slate-500">{a.type === 'VIRTUAL' ? 'Videoconsulta' : 'Presencial'}{a.reason ? ` · ${a.reason}` : ''} · {a.status}</p></div>
-          <div className="flex gap-2">{a.type === 'VIRTUAL' ? <Link className="btn-accent" href={`/doctor/videoconsulta/${a.id}`}>Entrar a la sala</Link> : <Link className="btn-primary" href={`/doctor/pacientes/${a.patientId}/consulta?turno=${a.id}`}>Iniciar consulta</Link>}
+          <div className="flex gap-2">{a.type === 'VIRTUAL' ? <Link className="btn-accent" href={`/doctor/videoconsulta/${a.id}`}>Entrar a la sala</Link> : <form action={startEncounter}><input type="hidden" name="patientId" value={a.patientId} /><input type="hidden" name="appointmentId" value={a.id} /><button className="btn-primary">Iniciar consulta</button></form>}
             {a.status === 'SCHEDULED' && <form action={setAppointmentStatus}><input type="hidden" name="id" value={a.id} /><input type="hidden" name="status" value="CONFIRMED" /><button className="btn-ghost">Confirmar</button></form>}</div></div>)}
           {today.length === 0 && <p className="text-sm text-slate-500">Sin turnos para hoy.</p>}</div>
         <h2 className="mb-2 mt-6 font-bold text-brand-900">Historias clínicas recientes</h2>

@@ -20,6 +20,9 @@ export function getLLM(): LLMProvider {
   // Ejemplo de registro futuro: if (process.env.ANTHROPIC_API_KEY) return new AnthropicProvider();
   throw new ProviderNotConfigured('Proveedor de IA (LLM)', ['AI_PROVIDER', 'ANTHROPIC_API_KEY | OPENAI_API_KEY']);
 }
+export function getSTT(): STTProvider {
+  throw new ProviderNotConfigured('Transcripción de audio (STT)', ['DEEPGRAM_API_KEY | OPENAI_API_KEY']);
+}
 export const aiStatus = () => ({
   llm: !!(process.env.ANTHROPIC_API_KEY || process.env.OPENAI_API_KEY) && false, // sin adaptador implementado
   stt: false, ocr: false,

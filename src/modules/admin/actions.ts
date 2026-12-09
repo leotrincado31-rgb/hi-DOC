@@ -13,12 +13,12 @@ export async function reviewDoctor(fd: FormData) {
   await audit(s.uid, approve ? 'ADMIN_VERIFY_APPROVE' : 'ADMIN_VERIFY_REJECT', 'Doctor', id);
   revalidatePath('/admin');
 }
-const planSchema = z.object({ id: z.string(), priceMonthly: z.coerce.number().int().min(0), storageMb: z.coerce.number().int().min(0), videoMinutesMonthly: z.coerce.number().int().min(0), maxDocsPerMonth: z.coerce.number().int().min(0), aiEnabled: z.string().optional() });
+const planSchema = z.object({ id: z.string(), priceMonthly: z.coerce.number().int().min(0), storageMb: z.coerce.number().int().min(0), videoMinutesMonthly: z.coerce.number().int().min(0), maxDocsPerMonth: z.coerce.number().int().min(0), aiTokensMonthly: z.coerce.number().int().min(0).default(0), aiEnabled: z.string().optional() });
 export async function updatePlan(fd: FormData) {
   const s = await requireRole('ADMIN');
   const p = planSchema.parse(Object.fromEntries(fd));
   const cur = await db.plan.findUniqueOrThrow({ where: { id: p.id } });
-  await db.plan.update({ where: { id: p.id }, data: { priceMonthly: p.priceMonthly, limits: { ...(cur.limits as object), storageMb: p.storageMb, videoMinutesMonthly: p.videoMinutesMonthly, maxDocsPerMonth: p.maxDocsPerMonth, aiEnabled: p.aiEnabled === 'on' } } });
+  await db.plan.update({ where: { id: p.id }, data: { priceMonthly: p.priceMonthly, limits: { ...(cur.limits as object), storageMb: p.storageMb, videoMinutesMonthly: p.videoMinutesMonthly, maxDocsPerMonth: p.maxDocsPerMonth, aiTokensMonthly: p.aiTokensMonthly, aiEnabled: p.aiEnabled === 'on' } } });
   await audit(s.uid, 'ADMIN_PLAN_UPDATE', 'Plan', p.id);
   revalidatePath('/admin/planes'); revalidatePath('/precios');
 }

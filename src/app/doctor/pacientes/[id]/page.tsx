@@ -5,6 +5,7 @@ import { currentDoctor, canAccessPatient } from '@/modules/clinical/access';
 import { decryptField } from '@/lib/crypto';
 import { audit } from '@/lib/audit';
 import { PageTitle, fmtDateTime } from '@/components/Shell';
+import { startEncounter } from '@/modules/clinical/actions';
 import { UploadForm } from '@/components/UploadForm';
 import { DocGenerator } from '@/components/DocGenerator';
 import { DOC_LABEL } from '@/modules/documents/pdf';
@@ -23,7 +24,7 @@ export default async function HC({ params, searchParams }: { params: Promise<{ i
   // Un médico ve sus propias consultas completas; las de otros colegas sólo como resumen (autorización por profesional)
   const age = p.birthDate ? Math.floor((Date.now() - p.birthDate.getTime()) / 31_557_600_000) : null;
   return (<><PageTitle title={`${p.user.lastName}, ${p.user.firstName}`} sub={[age != null && `${age} años`, p.sex, p.insuranceName].filter(Boolean).join(' · ') || 'Historia clínica'} />
-    <div className="mb-4 flex flex-wrap gap-2"><Link href={`/doctor/pacientes/${id}/consulta`} className="btn-primary">+ Nueva consulta</Link><a href={`/api/hc/${id}`} className="btn-ghost">Exportar HC (PDF)</a>
+    <div className="mb-4 flex flex-wrap gap-2"><form action={startEncounter}><input type="hidden" name="patientId" value={id} /><button className="btn-primary">+ Nueva consulta</button></form><a href={`/api/hc/${id}`} className="btn-ghost">Exportar HC (PDF)</a>
       <form className="flex gap-2"><input name="dx" defaultValue={dx} placeholder="Filtrar por diagnóstico" className="input" /><button className="btn-ghost">Filtrar</button></form></div>
     <div className="grid gap-4 md:grid-cols-2">
       <section className="card"><h2 className="font-bold text-brand-900">Alergias</h2><p className="mt-1 text-sm">{p.allergies.map((a) => a.substance).join(', ') || 'Sin alergias registradas'}</p></section>

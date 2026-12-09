@@ -28,7 +28,7 @@ Cuentas demo (clave `Demo-HiDoc-2026`): `admin@hidoc.demo`, `paciente@hidoc.demo
 | Certificados, reposo, constancias, derivaciones, informes, indicaciones en PDF con código de validación pública (`/verificar/CÓDIGO`) y exportación de HC a PDF | ✅ (firma digital certificada y receta electrónica oficial: PLANIFICADO; las recetas salen como "constancia de indicación") |
 | Emails de confirmación/cancelación/recordatorio (outbox + Resend + cron `/api/cron/reminders`) | ✅ código listo; **sin `RESEND_API_KEY` no se envían** (quedan `NOT_CONFIGURED`) |
 | **Videoconsulta** WebRTC 1:1: consentimiento, sala de espera, admisión por el médico, audio/video, chat, archivos, duración, sin grabación, límite mensual por plan | ✅ Probado con dos navegadores reales. Para redes estrictas configurar TURN (`TURN_URL…`). Escala masiva/grupal: migrar a SFU (LiveKit) |
-| HI DOC! AI | ⛔ Etapa 4: interfaces y guardarraíles en `src/modules/ai/provider.ts`; **ningún proveedor conectado** |
+| **HI DOC! AI** (activación manual, consentimiento, panel, extracción, sugerencias, borrador de HC, PubMed real, límites) | ✅ con **motor de reglas**; IA generativa y audio: ⛔ pendientes de API key (ver `docs/03-HI-DOC-AI.md`) |
 | Pagos y suscripciones | ⛔ Etapa 5 (planes/límites ya funcionan, incluso en video; sin cobro) |
 | Envío de HC por email seguro | ⛔ PLANIFICADO |
 
