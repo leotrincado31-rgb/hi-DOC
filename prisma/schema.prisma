@@ -371,6 +371,9 @@ model Appointment {
   reason     String?
   cancelReason String?
   videoRoom  String?
+  patientJoinedAt DateTime?   // sala de espera virtual
+  callStartedAt   DateTime?
+  callEndedAt     DateTime?
   reviewToken String? @unique       // un solo uso, habilita opinión anónima verificada
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
@@ -473,6 +476,7 @@ model Review {
   extraWasInformed Boolean?
   comment       String?
   status        ReviewStatus @default(PENDING)
+  doctorFlagged Boolean @default(false)  // el médico pidió revisión; sigue visible hasta que modere un admin
   createdAt     DateTime @default(now())
   reply         ReviewReply?
   @@index([doctorId, status])
@@ -592,4 +596,40 @@ model AuditLog {
   createdAt DateTime @default(now())
   @@index([userId, createdAt])
   @@index([entity, entityId])
+}
+
+// Señalización WebRTC (offer/answer/ICE) — efímera, se purga al finalizar la consulta.
+model CallSignal {
+  id            String @id @default(cuid())
+  seq           Int    @default(autoincrement())
+  appointmentId String
+  fromRole      String   // DOCTOR | PATIENT
+  kind          String   // offer | answer | ice
+  payload       String
+  createdAt     DateTime @default(now())
+  @@index([appointmentId, createdAt])
+}
+
+model ChatMessage {
+  id            String @id @default(cuid())
+  seq           Int    @default(autoincrement())
+  appointmentId String
+  senderRole    String
+  body          String
+  createdAt     DateTime @default(now())
+  @@index([appointmentId, createdAt])
+}
+
+model EmailOutbox {
+  id        String @id @default(cuid())
+  toEmail   String
+  subject   String
+  body      String
+  kind      String     // APPT_CONFIRM | APPT_CANCEL | APPT_REMINDER
+  refId     String?
+  status    String @default("PENDING") // PENDING | SENT | FAILED | NOT_CONFIGURED
+  error     String?
+  createdAt DateTime @default(now())
+  sentAt    DateTime?
+  @@unique([kind, refId])
 }

@@ -31,5 +31,5 @@ export default async function Agenda() {
           <input name="reason" placeholder="Motivo (vacaciones, descanso…)" className="input" /></Form></section></div>
     <h2 className="mb-2 mt-8 font-bold text-brand-900">Próximos turnos</h2>
     <div className="space-y-2">{appts.map((a) => <div key={a.id} className="card flex flex-wrap items-center justify-between gap-2"><div><b>{fmtDateTime(a.startsAt)} · {a.patient.user.firstName} {a.patient.user.lastName}</b><p className="text-xs text-slate-500">{a.type === 'VIRTUAL' ? 'Videoconsulta' : 'Presencial'} · {a.status}{a.reason ? ` · ${a.reason}` : ''}</p></div>
-      <form action={cancelAppointment}><input type="hidden" name="id" value={a.id} /><button className="text-sm font-semibold text-red-600">Cancelar turno</button></form></div>)}{appts.length === 0 && <p className="text-sm text-slate-500">Sin turnos próximos.</p>}</div></>);
+      <div className="flex items-center gap-3">{a.type === 'VIRTUAL' && <a href={`/doctor/videoconsulta/${a.id}`} className="btn-accent">Sala virtual</a>}<form action={cancelAppointment}><input type="hidden" name="id" value={a.id} /><button className="text-sm font-semibold text-red-600">Cancelar turno</button></form></div></div>)}{appts.length === 0 && <p className="text-sm text-slate-500">Sin turnos próximos.</p>}</div></>);
 }

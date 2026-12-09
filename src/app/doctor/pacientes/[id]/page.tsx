@@ -6,12 +6,15 @@ import { decryptField } from '@/lib/crypto';
 import { audit } from '@/lib/audit';
 import { PageTitle, fmtDateTime } from '@/components/Shell';
 import { UploadForm } from '@/components/UploadForm';
+import { DocGenerator } from '@/components/DocGenerator';
+import { DOC_LABEL } from '@/modules/documents/pdf';
 
 export default async function HC({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ dx?: string }> }) {
   const { session, doctor } = await currentDoctor(); const { id } = await params; const { dx } = await searchParams;
   if (!(await canAccessPatient(doctor.id, id))) notFound();
   const p = await db.patient.findUnique({ where: { id }, include: { user: true, allergies: true, medications: { where: { active: true } } } });
   if (!p) notFound();
+  const gen = await db.generatedDocument.findMany({ where: { patientId: id, doctorId: doctor.id }, orderBy: { issuedAt: 'desc' } });
   const [encs, docs] = await Promise.all([
     db.encounter.findMany({ where: { patientId: id, ...(dx ? { diagnoses: { some: { label: { contains: dx, mode: 'insensitive' } } } } : {}) }, orderBy: { startedAt: 'desc' }, include: { diagnoses: true, doctor: { include: { user: true } } } }),
     db.medicalDocument.findMany({ where: { patientId: id }, orderBy: { createdAt: 'desc' } }),
@@ -20,7 +23,7 @@ export default async function HC({ params, searchParams }: { params: Promise<{ i
   // Un médico ve sus propias consultas completas; las de otros colegas sólo como resumen (autorización por profesional)
   const age = p.birthDate ? Math.floor((Date.now() - p.birthDate.getTime()) / 31_557_600_000) : null;
   return (<><PageTitle title={`${p.user.lastName}, ${p.user.firstName}`} sub={[age != null && `${age} años`, p.sex, p.insuranceName].filter(Boolean).join(' · ') || 'Historia clínica'} />
-    <div className="mb-4 flex flex-wrap gap-2"><Link href={`/doctor/pacientes/${id}/consulta`} className="btn-primary">+ Nueva consulta</Link>
+    <div className="mb-4 flex flex-wrap gap-2"><Link href={`/doctor/pacientes/${id}/consulta`} className="btn-primary">+ Nueva consulta</Link><a href={`/api/hc/${id}`} className="btn-ghost">Exportar HC (PDF)</a>
       <form className="flex gap-2"><input name="dx" defaultValue={dx} placeholder="Filtrar por diagnóstico" className="input" /><button className="btn-ghost">Filtrar</button></form></div>
     <div className="grid gap-4 md:grid-cols-2">
       <section className="card"><h2 className="font-bold text-brand-900">Alergias</h2><p className="mt-1 text-sm">{p.allergies.map((a) => a.substance).join(', ') || 'Sin alergias registradas'}</p></section>
@@ -32,6 +35,9 @@ export default async function HC({ params, searchParams }: { params: Promise<{ i
         {mine ? <dl className="mt-3 space-y-2 text-sm">{([['Motivo', e.reasonEnc], ['Enfermedad actual', e.presentIllnessEnc], ['Antecedentes', e.historyEnc], ['Examen físico', e.examEnc], ['Impresión diagnóstica', e.impressionEnc], ['Plan / tratamiento', e.planEnc]] as const).map(([l, v]) => v && <div key={l}><dt className="label">{l}</dt><dd className="whitespace-pre-wrap">{decryptField(v)}</dd></div>)}</dl>
           : <p className="mt-2 text-xs italic text-slate-500">Consulta de otro profesional: contenido reservado a quien la realizó.</p>}</article>); })}
       {encs.length === 0 && <p className="text-sm text-slate-500">Sin consultas registradas.</p>}</div>
+    <h2 className="mb-2 mt-6 font-bold text-brand-900">Certificados, recetas y derivaciones</h2>
+    <div className="card mb-3"><DocGenerator patientId={id} /></div>
+    <div className="mb-2 space-y-2">{gen.map((g) => <a key={g.id} href={`/api/generated/${g.id}`} target="_blank" className="card flex justify-between hover:border-brand-500"><b>{DOC_LABEL[g.type]}</b><span className="text-xs text-slate-500">{fmtDateTime(g.issuedAt)} · {g.verifyCode}</span></a>)}</div>
     <h2 className="mb-2 mt-6 font-bold text-brand-900">Estudios y documentos</h2>
     <div className="card mb-3"><UploadForm patientId={id} /></div>
     <div className="space-y-2">{docs.map((d) => <a key={d.id} href={`/api/documents/${d.id}`} target="_blank" className="card flex justify-between hover:border-brand-500"><span><b>{d.title}</b> <span className="text-xs text-slate-500">{d.category}</span></span><span className="text-xs text-slate-500">{fmtDateTime(d.createdAt)}</span></a>)}</div></>);

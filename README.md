@@ -24,12 +24,13 @@ Cuentas demo (clave `Demo-HiDoc-2026`): `admin@hidoc.demo`, `paciente@hidoc.demo
 | Historia clínica con notas cifradas (AES-256-GCM), acceso por autorización del paciente | ✅ |
 | Documentos privados con descarga controlada y auditada; captura desde cámara móvil | ✅ (OCR: PLANIFICADO) |
 | Panel paciente / médico / admin (verificación, planes y límites editables, auditoría) | ✅ |
-| Opiniones anónimas verificadas | 🟡 Modelo + moderación listos; formulario público PLANIFICADO |
-| Certificados/recetas PDF, exportación HC | ⛔ PLANIFICADO |
-| Emails (confirmaciones/recordatorios) | ⛔ PLANIFICADO (requiere RESEND_API_KEY/SES) |
-| Videoconsulta (sala de espera, chat) | ⛔ Etapa 3 (modelo `videoRoom` listo; requiere proveedor WebRTC) |
+| Opiniones anónimas verificadas (sólo con turno completado, 1 por turno, filtro de datos personales, moderación, respuesta del médico, pedido de revisión) | ✅ |
+| Certificados, reposo, constancias, derivaciones, informes, indicaciones en PDF con código de validación pública (`/verificar/CÓDIGO`) y exportación de HC a PDF | ✅ (firma digital certificada y receta electrónica oficial: PLANIFICADO; las recetas salen como "constancia de indicación") |
+| Emails de confirmación/cancelación/recordatorio (outbox + Resend + cron `/api/cron/reminders`) | ✅ código listo; **sin `RESEND_API_KEY` no se envían** (quedan `NOT_CONFIGURED`) |
+| **Videoconsulta** WebRTC 1:1: consentimiento, sala de espera, admisión por el médico, audio/video, chat, archivos, duración, sin grabación, límite mensual por plan | ✅ Probado con dos navegadores reales. Para redes estrictas configurar TURN (`TURN_URL…`). Escala masiva/grupal: migrar a SFU (LiveKit) |
 | HI DOC! AI | ⛔ Etapa 4: interfaces y guardarraíles en `src/modules/ai/provider.ts`; **ningún proveedor conectado** |
-| Pagos y suscripciones | ⛔ Etapa 5 (planes/límites ya funcionan; sin cobro) |
+| Pagos y suscripciones | ⛔ Etapa 5 (planes/límites ya funcionan, incluso en video; sin cobro) |
+| Envío de HC por email seguro | ⛔ PLANIFICADO |
 
 Cada integración externa se documenta en `docs/02-INTEGRACIONES.md`.
 

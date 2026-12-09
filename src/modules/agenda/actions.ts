@@ -7,6 +7,7 @@ import { requireRole } from '@/lib/session';
 import { audit } from '@/lib/audit';
 import { getAvailableSlots } from './slots';
 import { randomUUID } from 'node:crypto';
+import { notifyAppointment } from './notify';
 
 export type ActionState = { error?: string; ok?: string } | undefined;
 
@@ -31,6 +32,7 @@ export async function bookAppointment(_: ActionState, fd: FormData): Promise<Act
       create: { patientId: patient.id, doctorId: p.data.doctorId }, update: { revokedAt: null },
     });
     await audit(s.uid, 'APPT_BOOK', 'Appointment', appt.id);
+    await notifyAppointment(appt.id, 'APPT_CONFIRM').catch(() => {});
   } catch (e) {
     // La restricción EXCLUDE de la BD frena dobles reservas concurrentes
     if (e instanceof Prisma.PrismaClientKnownRequestError || String(e).includes('appointment_no_overlap')) return { error: 'Ese horario acaba de ser reservado. Elegí otro.' };
@@ -51,6 +53,7 @@ export async function cancelAppointment(fd: FormData) {
   if (!['SCHEDULED', 'CONFIRMED'].includes(a.status)) return;
   await db.appointment.update({ where: { id }, data: { status: byPatient ? 'CANCELLED_BY_PATIENT' : 'CANCELLED_BY_DOCTOR' } });
   await audit(s.uid, 'APPT_CANCEL', 'Appointment', id);
+  await notifyAppointment(id, 'APPT_CANCEL').catch(() => {});
   revalidatePath('/paciente/turnos'); revalidatePath('/doctor/agenda');
 }
 

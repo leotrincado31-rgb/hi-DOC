@@ -1,5 +1,5 @@
 'use client';
-import { useActionState } from 'react';
+import { useActionState, startTransition } from 'react';
 import type { ReactNode } from 'react';
 
 type State = { error?: string; ok?: string } | undefined;
@@ -9,7 +9,10 @@ export function Form({ action, children, submit, className = '' }: {
 }) {
   const [state, run, pending] = useActionState(action, undefined);
   return (
-    <form action={run} className={`space-y-4 ${className}`}>
+    <form className={`space-y-4 ${className}`} onSubmit={(e) => {
+      // onSubmit (y no action=) evita que React 19 vacíe el formulario cuando hay un error de validación
+      e.preventDefault(); const fd = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter); startTransition(() => run(fd));
+    }}>
       {children}
       {state?.error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{state.error}</p>}
       {state?.ok && <p role="status" className="rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{state.ok}</p>}

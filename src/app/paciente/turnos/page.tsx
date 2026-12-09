@@ -6,11 +6,13 @@ const L: Record<string, string> = { SCHEDULED: 'Reservado', CONFIRMED: 'Confirma
 export default async function Turnos() {
   const s = await requireRole('PATIENT');
   const p = await db.patient.findUniqueOrThrow({ where: { userId: s.uid } });
-  const list = await db.appointment.findMany({ where: { patientId: p.id }, orderBy: { startsAt: 'desc' }, include: { doctor: { include: { user: true } } } });
+  const list = await db.appointment.findMany({ where: { patientId: p.id }, orderBy: { startsAt: 'desc' }, include: { doctor: { include: { user: true } }, review: true } });
   return (<><PageTitle title="Mis turnos" />
     <div className="space-y-2">{list.map((a) => <div key={a.id} className="card flex flex-wrap items-center justify-between gap-2">
       <div><b>Dr/a. {a.doctor.user.firstName} {a.doctor.user.lastName}</b><p className="text-sm text-slate-500">{fmtDateTime(a.startsAt)} · {a.type === 'VIRTUAL' ? 'Videoconsulta' : 'Presencial'}</p></div>
       <div className="flex items-center gap-3"><span className="badge bg-brand-50 text-brand-700">{L[a.status]}</span>
+        {a.type === 'VIRTUAL' && ['SCHEDULED', 'CONFIRMED', 'IN_PROGRESS'].includes(a.status) && <a href={`/paciente/videoconsulta/${a.id}`} className="btn-accent">Ingresar a la videoconsulta</a>}
+        {a.status === 'COMPLETED' && !a.review && <a href={`/paciente/opinar/${a.id}`} className="text-sm font-semibold text-brand-600">Opinar</a>}
         {['SCHEDULED', 'CONFIRMED'].includes(a.status) && a.startsAt > new Date() && <form action={cancelAppointment}><input type="hidden" name="id" value={a.id} /><button className="text-sm font-semibold text-red-600">Cancelar</button></form>}</div></div>)}
       {list.length === 0 && <p className="text-sm text-slate-500">Todavía no reservaste turnos.</p>}</div></>);
 }
