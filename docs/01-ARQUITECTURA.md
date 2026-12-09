@@ -107,7 +107,7 @@ Ver `prisma/schema.prisma` (fuente de verdad). Entidades:
 ## Mejoras detectadas (visión de fundador)
 1. **Verificación REFEPS/SISA**: la matrícula se puede contrastar con el registro público federal (REFEPS) → insignia más confiable y barata que revisión manual total.
 2. **El diferencial de IA no debe ser “chatbot”** sino reducción de tiempo administrativo: la HC borrador ahorra 5–10 min/consulta; es lo que justifica Premium.
-3. **Riesgo regulatorio**: software que sugiere diagnósticos puede ser Software as Medical Device (ANMAT Disp. 9688/2019). Posicionar como “apoyo a la decisión, sin diagnóstico autónomo” y consultar regulatorio antes de lanzar IA.
+3. **Riesgo regulatorio**: software que sugiere diagnósticos puede ser Software as Medical Device (normativa ANMAT de productos médicos; ver docs/04-REGULATORIO.md y confirmar la disposición vigente con un especialista). Posicionar como “apoyo a la decisión, sin diagnóstico autónomo” y consultar regulatorio antes de lanzar IA.
 4. **Reseñas anónimas verificadas**: token de un solo uso por turno completado; el médico nunca ve quién fue.
 5. **Disponibilidad en tiempo real** es el motor de conversión del buscador (priorizar “primer turno disponible”).
 6. **Modelo B2B**: planes de clínica con múltiples médicos y recepción.

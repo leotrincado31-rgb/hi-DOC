@@ -22,7 +22,8 @@ export function AiPanel({ encounterId, init, onApply }: { encounterId: string; i
   const [text, setText] = useState(init.transcript), [sugs, setSugs] = useState<Sug[]>(init.suggestions), [an, setAn] = useState<Analysis | null>(null);
   const [busy, setBusy] = useState(false), [err, setErr] = useState<string | null>(null), [asking, setAsking] = useState('');
   const [confirming, setConfirming] = useState(false), [c1, setC1] = useState(false), [c2, setC2] = useState(false);
-  const [rec, setRec] = useState(false);
+  const [rec, setRec] = useState(false), [firstIsDr, setFirstIsDr] = useState(true);
+  const firstRef = useRef(true); firstRef.current = firstIsDr;
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const recRef = useRef<{ stop: () => void } | null>(null), textRef = useRef(text);
   textRef.current = text;
@@ -62,7 +63,8 @@ export function AiPanel({ encounterId, init, onApply }: { encounterId: string; i
           const fd = new FormData(); fd.append('audio', new Blob(chunks, { type: mr.mimeType }), 'seg.webm');
           const r = await fetch(`${base}/transcribe`, { method: 'POST', body: fd });
           if (r.status === 501) { setErr('La transcripción de audio no está configurada en este servidor (ver docs/02-INTEGRACIONES.md). Podés escribir o pegar el texto de la consulta.'); stop = true; setRec(false); stream.getTracks().forEach((t) => t.stop()); return; }
-          if (r.ok) { const { text: t } = await r.json(); if (t) { const nt = (textRef.current ? textRef.current + '\n' : '') + t; setText(nt); void saveText(nt); } }
+          if (!r.ok && r.status !== 501) { try { setErr((await r.json()).error ?? 'Error de transcripción'); } catch { setErr('Error de transcripción'); } return; }
+          if (r.ok) { const j = await r.json(); const t: string = j.segments?.length ? j.segments.map((g: { speaker: number; text: string }) => `${(g.speaker === 0) === firstRef.current ? 'Dr' : 'Paciente'}: ${g.text}`).join('\n') : j.text; if (t) { const nt = (textRef.current ? textRef.current + '\n' : '') + t; setText(nt); void saveText(nt); } }
         };
         mr.start(); setTimeout(() => { if (mr.state !== 'inactive') mr.stop(); if (!stop) seg(); }, 8000);
       };
@@ -96,6 +98,7 @@ export function AiPanel({ encounterId, init, onApply }: { encounterId: string; i
         <p className="mt-1 text-[11px] text-slate-400">Tip: usá “Paciente:”, “Dr:” y encabezados (“Motivo:”, “Antecedentes:”, “Examen físico:”, “Plan:”) para que se clasifique mejor.</p>
         <div className="mt-2 flex flex-wrap gap-2">
           <button className="btn-primary flex-1" disabled={busy} onClick={() => analyze()}>{busy ? 'Analizando…' : 'Analizar consulta'}</button>
+          {audio && <label className="flex w-full items-center gap-2 text-[11px] text-slate-500">Primer hablante detectado: <select className="rounded border border-slate-300 px-1" value={firstIsDr ? 'dr' : 'pt'} onChange={(e) => setFirstIsDr(e.target.value === 'dr')}><option value="dr">Médico</option><option value="pt">Paciente</option></select></label>}
           {audio && <button className={rec ? 'btn bg-red-600 text-white' : 'btn-ghost'} onClick={rec ? stopRec : startRec}>{rec ? '■ Detener audio' : '🎙 Dictar'}</button>}</div>
         {err && <p role="alert" className="mt-2 rounded-lg bg-red-50 p-2 text-xs text-red-700">{err}</p>}</div>
 

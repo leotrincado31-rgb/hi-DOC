@@ -5,7 +5,7 @@ import { audit } from '@/lib/audit';
 import { decryptField } from '@/lib/crypto';
 import { rateLimit } from '@/lib/rate-limit';
 import { aiContext, isErr } from '@/modules/ai/access';
-import { getAnalyzer } from '@/modules/ai/registry';
+import { getAnalyzerFor } from '@/modules/ai/registry';
 import { DEFAULT_AI_TOKENS } from '@/modules/billing/limits';
 
 const period = () => new Date().toISOString().slice(0, 7);
@@ -15,8 +15,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ eid: st
   if (!rateLimit(`ai:${c.uid}`, 20, 60_000)) return new NextResponse('Demasiadas solicitudes', { status: 429 });
   const b = z.object({ question: z.string().trim().max(500).optional() }).safeParse(await req.json().catch(() => ({})));
   if (!b.success) return new NextResponse('Pregunta inválida', { status: 400 });
-  const analyzer = getAnalyzer();
-  if (analyzer.id === 'llm') { // tope mensual de consumo de IA según plan
+  const { analyzer, byok } = await getAnalyzerFor(c.doctor.id);
+  if (analyzer.id === 'llm' && !byok) { // tope mensual de consumo de IA según plan
     const cap = c.limits.aiTokensMonthly || DEFAULT_AI_TOKENS;
     const used = await db.usageCounter.findUnique({ where: { doctorId_metric_period: { doctorId: c.doctor.id, metric: 'ai_tokens', period: period() } } });
     if (Number(used?.value ?? 0) >= cap) return new NextResponse('Alcanzaste el límite mensual de uso de IA de tu plan', { status: 402 });

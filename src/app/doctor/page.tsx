@@ -3,7 +3,6 @@ import { db } from '@/lib/db';
 import { currentDoctor } from '@/modules/clinical/access';
 import { PageTitle, fmtTime } from '@/components/Shell';
 import { toUtc, localParts } from '@/modules/agenda/slots';
-import { aiStatus } from '@/modules/ai/provider';
 import { setAppointmentStatus } from '@/modules/agenda/actions';
 import { startEncounter } from '@/modules/clinical/actions';
 
@@ -18,7 +17,6 @@ export default async function Dashboard() {
     db.patientAccessGrant.count({ where: { doctorId: doctor.id, revokedAt: null } }),
     db.encounter.findMany({ where: { doctorId: doctor.id }, orderBy: { startedAt: 'desc' }, take: 5, include: { patient: { include: { user: true } } } }),
   ]);
-  const ai = aiStatus();
   return (<><PageTitle title="Inicio" sub="Tu día de un vistazo." />
     {doctor.verification !== 'VERIFIED' && <Link href="/doctor/perfil" className="mb-4 block rounded-xl2 bg-amber-50 p-4 text-sm text-amber-800">Tu perfil aún no está verificado ({doctor.verification === 'PENDING' ? 'en revisión' : 'subí tu documentación para obtener la insignia'}). →</Link>}
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -36,5 +34,5 @@ export default async function Dashboard() {
       <aside className="card h-fit border-brand-500/40 bg-gradient-to-br from-brand-50 to-white"><p className="badge bg-brand-900 text-white">HI DOC! AI</p>
         <h3 className="mt-2 font-bold text-brand-900">Copiloto clínico</h3>
         <p className="mt-1 text-sm text-slate-600">Transcripción, historia clínica automática y apoyo a la decisión, sólo cuando vos lo activás y con consentimiento del paciente.</p>
-        <p className="mt-3 rounded-xl bg-amber-50 p-2 text-xs text-amber-800">{ai.llm ? 'Proveedor conectado.' : 'Estado: no configurado. La arquitectura está lista; falta conectar un proveedor de IA (ver docs/02-INTEGRACIONES.md).'}</p></aside></div></>);
+        <p className="mt-3 rounded-xl bg-amber-50 p-2 text-xs text-amber-800">Usás el motor de reglas por defecto. Para IA generativa y transcripción, conectá tu propia cuenta en <Link href="/doctor/ia" className="font-semibold underline">IA y audio</Link>.</p></aside></div></>);
 }

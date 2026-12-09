@@ -14,22 +14,23 @@
 | Bibliografía **real** de PubMed (PMID verificable, tipo de publicación), nunca inventada | ✅ probado contra PubMed |
 | Seudonimización antes de enviar a un proveedor externo; validación estricta de la salida del LLM; referencias sólo de las recuperadas | ✅ probado con proveedor simulado |
 | Tope mensual de tokens por plan + registro de consumo (`AiUsage`) | ✅ |
-| **IA generativa real** (preguntas libres, extracción de texto libre, segunda opinión) | ⛔ falta adaptador y API key |
-| **Transcripción de audio** | ⛔ falta adaptador y API key (la captura en el navegador y el endpoint ya existen; responde 501 "no configurado") |
+| **IA generativa real** con cuenta propia del profesional (BYOK): Anthropic / OpenAI / Gemini | ✅ código + pruebas simuladas; ⛔ falta probar con claves reales |
+| **Transcripción de audio** (Deepgram / OpenAI, cuenta propia) con separación de hablantes | ✅ código + pruebas simuladas; ⛔ falta probar con claves reales |
 | Interacciones medicamentosas, ajuste por función renal | ⛔ requiere base farmacológica con licencia |
 | Análisis de imágenes/OCR de estudios | ⛔ Etapa siguiente |
 
 ## Motor activo
 Sin proveedor configurado se usa el **motor de reglas** (no es IA generativa; el panel lo dice). Con proveedor, `getAnalyzer()` pasa solo al analizador LLM.
 
-## Para conectar la IA generativa
-1. Implementar `LLMProvider` (`src/modules/ai/provider.ts`) en un adaptador, p. ej. `anthropic.ts` (POST a la API, devolver `text`, `tokensIn`, `tokensOut`, `model`).
-2. Registrarlo en `getLLM()` según `AI_PROVIDER` / `ANTHROPIC_API_KEY`.
-3. Firmar el contrato de tratamiento de datos con el proveedor (sin retención/entrenamiento) e informarlo en el consentimiento.
-Todo lo demás (prompts, guardarraíles, validación, desidentificación, consumo) ya está.
-
-## Para conectar el audio
-Implementar `STTProvider` y devolverlo desde `getSTT()` (Deepgram/Whisper). El navegador envía segmentos de 8 s a `/api/ai/[eid]/transcribe`; el audio no se persiste.
+## IA y audio: cada profesional conecta su propia cuenta (BYOK)
+Desde **Panel → IA y audio** (plan Premium) el médico elige proveedor y pega su clave:
+- IA: Anthropic (Claude), OpenAI (GPT) o Google (Gemini), con el modelo que quiera. 
+- Audio: Deepgram (recomendado: español, separación de hablantes) u OpenAI.
+- La clave se valida con una llamada real, se guarda **cifrada**, no vuelve al navegador y se puede quitar. El consumo lo paga el profesional en su cuenta.
+- Una suscripción de consumo (ChatGPT Plus, Claude Pro, Gemini Advanced) **no incluye API**: hace falta una clave de la consola del proveedor y un plan de pago que no entrene con los datos.
+- Orden de resolución: cuenta propia → clave de la plataforma (`DEEPGRAM_API_KEY`, futuro plan administrado) → motor de reglas.
+- Estado de verificación: los adaptadores están probados contra servidores simulados que replican el contrato de cada API; **falta una prueba con claves reales de cada proveedor** (los cuerpos y cabeceras siguen la documentación pública de cada uno).
+- Gateways/proxy: `ANTHROPIC_BASE_URL`, `OPENAI_BASE_URL`, `GEMINI_BASE_URL`, `DEEPGRAM_BASE_URL`.
 
 ## Límites que el médico debe conocer
 Las sugerencias son apoyo a la decisión, no diagnóstico. Antes de lanzar con pacientes reales: evaluación regulatoria (ANMAT, software como producto médico), validación clínica con especialistas de los checklists y revisión legal del consentimiento.

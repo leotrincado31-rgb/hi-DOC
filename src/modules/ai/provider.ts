@@ -8,7 +8,7 @@ export interface LLMProvider {
   readonly id: string;
   complete(opts: { messages: ChatMessage[]; json?: boolean; maxTokens?: number }): Promise<{ text: string; tokensIn: number; tokensOut: number; model: string }>;
 }
-export interface STTProvider { readonly id: string; transcribe(audio: Buffer, mime: string, lang?: string): Promise<{ text: string }>; }
+export interface STTProvider { readonly id: string; transcribe(audio: Buffer, mime: string, lang?: string): Promise<{ text: string; segments?: { speaker: number; text: string }[] }>; }
 export interface OCRProvider { readonly id: string; extract(file: Buffer, mime: string): Promise<{ text: string }>; }
 
 export class ProviderNotConfigured extends Error {

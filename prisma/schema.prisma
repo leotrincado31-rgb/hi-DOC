@@ -195,6 +195,7 @@ model Doctor {
   generatedDocs GeneratedDocument[]
   aiSessions    AiSession[]
   favorites     FavoriteDoctor[]
+  aiConfig      DoctorAiConfig?
 
   @@index([verification])
 }
@@ -638,4 +639,21 @@ model EmailOutbox {
   createdAt DateTime @default(now())
   sentAt    DateTime?
   @@unique([kind, refId])
+}
+
+// Claves propias del profesional (BYOK). Se guardan CIFRADAS y nunca se devuelven al navegador (sólo los últimos 4 caracteres).
+model DoctorAiConfig {
+  id           String  @id @default(cuid())
+  doctorId     String  @unique
+  doctor       Doctor  @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  llmProvider  String?            // anthropic | openai | gemini
+  llmModel     String?
+  llmKeyEnc    String?
+  llmKeyLast4  String?
+  sttProvider  String?            // deepgram | openai
+  sttKeyEnc    String?
+  sttKeyLast4  String?
+  acceptedTermsAt DateTime?       // el profesional asumió el uso de su cuenta y la transferencia de datos al proveedor
+  verifiedAt   DateTime?
+  updatedAt    DateTime @updatedAt
 }

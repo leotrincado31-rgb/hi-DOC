@@ -3,7 +3,7 @@ import { db } from '@/lib/db';
 import { currentDoctor, canAccessPatient } from '@/modules/clinical/access';
 import { decryptField } from '@/lib/crypto';
 import { limitsFor } from '@/modules/billing/limits';
-import { getAnalyzer } from '@/modules/ai/registry';
+import { getAnalyzerFor } from '@/modules/ai/registry';
 import { PageTitle } from '@/components/Shell';
 import { ConsultForm } from '../ConsultForm';
 
@@ -17,6 +17,6 @@ export default async function Editor({ params }: { params: Promise<{ id: string;
   return (<><PageTitle title={`Consulta · ${e.patient.user.firstName} ${e.patient.user.lastName}`} sub="Las notas se almacenan cifradas. Podés guardar como borrador y firmar al terminar." />
     <ConsultForm encounterId={e.id} initial={{ reason: decryptField(e.reasonEnc), presentIllness: decryptField(e.presentIllnessEnc), history: decryptField(e.historyEnc), exam: decryptField(e.examEnc),
       impression: decryptField(e.impressionEnc), plan: decryptField(e.planEnc), diagnoses: e.diagnoses.map((d) => d.label).join('\n') }}
-      ai={{ enabled: limits.aiEnabled, engineLabel: getAnalyzer().label, active: !!s && !s.endedAt, audioConsent: !!s?.audioConsent, transcript: s ? decryptField(s.transcriptEnc) : '',
+      ai={{ enabled: limits.aiEnabled, engineLabel: (await getAnalyzerFor(doctor.id)).analyzer.label, active: !!s && !s.endedAt, audioConsent: !!s?.audioConsent, transcript: s ? decryptField(s.transcriptEnc) : '',
         suggestions: (s?.suggestions ?? []).map((x) => ({ id: x.id, kind: x.kind, content: x.content, rationale: x.rationale, evidenceLevel: x.evidenceLevel, sourceRef: x.sourceRef, status: x.status })) }} /></>);
 }
