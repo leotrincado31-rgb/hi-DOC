@@ -516,6 +516,7 @@ model Subscription {
   provider  String?   // mercadopago | stripe
   providerRef String?
   currentPeriodEnd DateTime?
+  cancelAtPeriodEnd Boolean @default(false)
   createdAt DateTime @default(now())
   payments  Payment[]
 }
@@ -656,4 +657,25 @@ model DoctorAiConfig {
   acceptedTermsAt DateTime?       // el profesional asumió el uso de su cuenta y la transferencia de datos al proveedor
   verifiedAt   DateTime?
   updatedAt    DateTime @updatedAt
+}
+
+// Intento de pago iniciado por el profesional. Su id es la referencia que viaja al proveedor de pagos.
+model Checkout {
+  id        String   @id @default(cuid())
+  doctorId  String
+  planId    String
+  provider  String
+  status    String   @default("PENDING") // PENDING | PAID | FAILED
+  createdAt DateTime @default(now())
+  @@index([doctorId, createdAt])
+}
+
+// Eventos de proveedores de pago ya procesados: garantiza idempotencia ante reintentos de webhooks.
+model BillingEvent {
+  id        String   @id @default(cuid())
+  provider  String
+  eventId   String
+  type      String
+  createdAt DateTime @default(now())
+  @@unique([provider, eventId])
 }

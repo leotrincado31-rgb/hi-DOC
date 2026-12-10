@@ -1,12 +1,17 @@
 import { db } from '@/lib/db';
+import { isPaidActive } from './service';
 
 export type PlanLimits = { aiEnabled: boolean; storageMb: number; videoMinutesMonthly: number; maxDocsPerMonth: number; aiTokensMonthly?: number };
 export const DEFAULT_FREE: PlanLimits = { aiEnabled: false, storageMb: 500, videoMinutesMonthly: 300, maxDocsPerMonth: 100, aiTokensMonthly: 0 };
 export const DEFAULT_AI_TOKENS = 1_000_000; // si el plan habilita IA y no define tope
 
-/** Límites del plan vigente del médico. Se leen de la BD (editables desde el panel admin, sin tocar código). */
+/**
+ * Límites vigentes del médico. Se leen de la BD (editables desde el panel admin sin tocar código) y se evalúa el
+ * VENCIMIENTO en cada lectura: un plan pago vencido/cancelado/impago fuera de gracia vuelve a los límites de Free.
+ */
 export async function limitsFor(doctorId: string): Promise<PlanLimits> {
   const sub = await db.subscription.findUnique({ where: { doctorId }, include: { plan: true } });
-  if (!sub || sub.status === 'CANCELED') return DEFAULT_FREE;
-  return { ...DEFAULT_FREE, ...(sub.plan.limits as Partial<PlanLimits>) };
+  if (sub && isPaidActive(sub)) return { ...DEFAULT_FREE, ...(sub.plan.limits as Partial<PlanLimits>) };
+  const free = await db.plan.findUnique({ where: { code: 'FREE' } });
+  return { ...DEFAULT_FREE, ...((free?.limits as Partial<PlanLimits> | undefined) ?? {}) };
 }
