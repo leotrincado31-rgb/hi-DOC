@@ -9,5 +9,5 @@ export default async function L({ children }: { children: React.ReactNode }) {
     const u = await db.user.findUniqueOrThrow({ where: { id: s.uid }, select: { totpEnabled: true } });
     if (!u.totpEnabled) redirect('/cuenta/seguridad?obligatorio=1');
   }
-  return <Shell area="Administración" name={s.name} nav={[['/admin', 'Verificaciones'], ['/admin/planes', 'Planes y límites'], ['/admin/suscripciones', 'Suscripciones'], ['/admin/opiniones', 'Opiniones'], ['/admin/auditoria', 'Auditoría'], ['/cuenta/seguridad', 'Seguridad']]}>{children}</Shell>;
+  return <Shell area="Administración" name={s.name} nav={[['/admin', 'Verificaciones'], ['/admin/planes', 'Planes y límites'], ['/admin/suscripciones', 'Suscripciones'], ['/admin/opiniones', 'Opiniones'], ['/admin/sugerencias', 'Sugerencias'], ['/admin/auditoria', 'Auditoría'], ['/cuenta/seguridad', 'Seguridad']]}>{children}</Shell>;
 }

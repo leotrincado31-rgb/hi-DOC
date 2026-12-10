@@ -41,3 +41,5 @@ Falta antes de producción: gestión de claves (KMS) y rotación, backups verifi
 **Etapa 6 (lanzamiento, parcial):** 2FA TOTP, recuperación de contraseña, verificación de email, rate-limit compartido, CSP, healthcheck, Dockerfile. Detalle y pendientes en `docs/06-LANZAMIENTO.md`.
 
 **Etapa 6 (cierre):** claves versionadas + KMS + rotación, S3, backups verificados, escaneo de seguridad, contratos/declaraciones de registro, retención y factura opcional: ver `docs/07-LEGAL.md` y `docs/08-OPERACION-Y-SEGURIDAD.md`.
+
+**Para publicar el piloto:** `docs/09-DESPLIEGUE.md` (paso a paso), `scripts/create-admin.ts`, aviso `PILOT_MODE` y bandeja de sugerencias en Admin.

@@ -703,3 +703,16 @@ model RateBucket {
   resetAt DateTime
   @@index([resetAt])
 }
+
+// Sugerencias y reportes de error enviados por los usuarios del piloto. No deben contener datos clínicos.
+model Feedback {
+  id        String   @id @default(cuid())
+  userId    String?
+  role      String
+  page      String
+  kind      String   // SUGERENCIA | ERROR | OTRO
+  message   String
+  status    String   @default("NEW") // NEW | READ
+  createdAt DateTime @default(now())
+  @@index([status, createdAt])
+}

@@ -2,9 +2,12 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Logo } from './Logo';
 import { logout } from '@/modules/auth/actions';
+import { FeedbackLink } from './FeedbackLink';
 
 export function Shell({ nav, name, area, children }: { nav: [string, string][]; name: string; area: string; children: ReactNode }) {
   return (
+    <>
+    {process.env.PILOT_MODE === '1' && <div role="note" className="bg-amber-100 px-3 py-1.5 text-center text-xs font-medium text-amber-900">Versión piloto: estamos probando HI DOC!. Si algo falla o te falta algo, usá «Enviar sugerencia».</div>}
     <div className="min-h-screen md:flex">
       <aside className="border-b border-slate-200 bg-white md:min-h-screen md:w-60 md:border-b-0 md:border-r">
         <div className="flex items-center justify-between p-4 md:block"><Logo /><span className="badge bg-brand-50 text-brand-700 md:mt-2">{area}</span></div>
@@ -18,10 +21,12 @@ export function Shell({ nav, name, area, children }: { nav: [string, string][]; 
           <form action={logout}><button className="text-brand-600 hover:underline">Cerrar sesión</button></form>
         </div>
       </aside>
+      <FeedbackLink />
       <main className="flex-1 p-4 md:p-8"><div className="mx-auto max-w-5xl">{children}
         <form action={logout} className="mt-10 md:hidden"><button className="text-xs text-brand-600">Cerrar sesión</button></form>
       </div></main>
     </div>
+    </>
   );
 }
 export const PageTitle = ({ title, sub }: { title: string; sub?: string }) => (
