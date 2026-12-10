@@ -13,6 +13,7 @@ export default function Login() {
             <Field label="Contraseña" name="password" type="password" autoComplete="current-password" required />
           </Form>
         </div>
+        <p className="mt-3 text-center text-sm"><Link className="text-brand-600" href="/recuperar">Olvidé mi contraseña</Link></p>
         <p className="mt-4 text-center text-sm text-slate-500">¿No tenés cuenta? <Link className="font-semibold text-brand-600" href="/registro">Registrate gratis</Link></p>
       </div>
     </main>

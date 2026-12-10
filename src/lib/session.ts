@@ -35,3 +35,15 @@ export async function requireRole(...roles: Role[]): Promise<SessionUser> {
   if (!roles.includes(s.role)) redirect('/');
   return s;
 }
+
+// Sesión "pendiente de 2.º factor": cookie firmada de 5 min que SÓLO sirve en /login/2fa (no da acceso a nada).
+const PENDING = 'hidoc_2fa';
+export async function createPending(uid: string) {
+  const t = await new SignJWT({ uid, purpose: '2fa' }).setProtectedHeader({ alg: 'HS256' }).setIssuedAt().setExpirationTime('300s').sign(secret());
+  (await cookies()).set(PENDING, t, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/login', maxAge: 300 });
+}
+export async function readPending(): Promise<string | null> {
+  const t = (await cookies()).get(PENDING)?.value; if (!t) return null;
+  try { const { payload } = await jwtVerify(t, secret()); return payload.purpose === '2fa' ? (payload.uid as string) : null; } catch { return null; }
+}
+export async function clearPending() { (await cookies()).delete(PENDING); }

@@ -119,6 +119,10 @@ model User {
   emailVerified Boolean   @default(false)
   active        Boolean   @default(true)
   failedLogins  Int       @default(0)
+  totpSecretEnc String?   // secreto TOTP cifrado (AES-GCM de campo)
+  totpEnabled   Boolean   @default(false)
+  totpLastStep  Int?      // anti-replay: último paso de 30 s aceptado
+  recoveryHashes String?  // JSON: sha256 de códigos de recuperación sin usar
   lockedUntil   DateTime?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
@@ -135,6 +139,7 @@ model PasswordReset {
   id        String   @id @default(cuid())
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String   @default("RESET") // RESET | VERIFY_EMAIL
   tokenHash String   @unique
   expiresAt DateTime
   usedAt    DateTime?
@@ -678,4 +683,12 @@ model BillingEvent {
   type      String
   createdAt DateTime @default(now())
   @@unique([provider, eventId])
+}
+
+// Limitador de intentos compartido entre instancias (login, 2FA, registro, recuperación).
+model RateBucket {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+  @@index([resetAt])
 }

@@ -24,6 +24,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
     ['Videoconsulta (min/mes)', u('video_minutes'), lim.videoMinutesMonthly, 'min'],
     ...(lim.aiEnabled ? [['HI DOC! AI (tokens/mes)', u('ai_tokens'), lim.aiTokensMonthly ?? DEFAULT_AI_TOKENS, 'tokens'] as [string, number, number, string]] : [])];
   const until = sub?.currentPeriodEnd?.toLocaleDateString('es-AR');
+  const renewal = until ? `Próxima renovación: ${until}.` : 'Plan asignado sin fecha de vencimiento.';
   return (<><PageTitle title="Mi plan" sub="Plan actual, uso del mes y facturación." />
     {simulated && <div role="note" className="mb-4 rounded-xl border-2 border-amber-400 bg-amber-50 p-3 text-sm text-amber-900"><b>MODO SIMULADOR:</b> los pagos no son reales, no se cobra nada. Mercado Pago y PayPal se conectarán después de probarlos.</div>}
     {sp.pago === 'ok' && <p role="status" className="mb-3 rounded-xl bg-teal-50 p-3 text-sm text-teal-800">Pago registrado: tu plan quedó activo.</p>}
@@ -31,7 +32,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
     {sp.error && <p role="alert" className="mb-3 rounded-xl bg-red-50 p-3 text-sm text-red-800">{sp.error}</p>}
     <div className="grid gap-4 lg:grid-cols-2">
       <section className="card"><h2 className="font-bold text-brand-900">Plan actual: {current?.name ?? 'Free'}</h2>
-        {sub && paid && <p className="mt-1 text-sm text-slate-600">{sub.cancelAtPeriodEnd ? `Cancelado: activo hasta el ${until}.` : sub.status === 'PAST_DUE' ? `Cobro pendiente. Tenés ${GRACE_DAYS} días de gracia desde ${until}.` : `Próxima renovación: ${until}.`}</p>}
+        {sub && paid && <p className="mt-1 text-sm text-slate-600">{sub.cancelAtPeriodEnd ? `Cancelado: activo hasta el ${until}.` : sub.status === 'PAST_DUE' ? `Cobro pendiente. Tenés ${GRACE_DAYS} días de gracia desde ${until}.` : renewal}</p>}
         {sub && !paid && sub.plan.code !== 'FREE' && <p className="mt-1 text-sm text-red-700">Tu suscripción venció; volviste a los límites de Free.</p>}
         <div className="mt-4 space-y-3">{meters.map(([l, v, max, unit]) => { const pct = max > 0 ? Math.min(100, Math.round((v / max) * 100)) : 100;
           return <div key={l}><div className="flex justify-between text-xs"><span>{l}</span><span>{v.toLocaleString('es-AR')} / {max.toLocaleString('es-AR')} {unit}</span></div>

@@ -4,7 +4,9 @@ import { z } from 'zod';
 import { redirect } from 'next/navigation';
 import { headers } from 'next/headers';
 import { db } from '@/lib/db';
-import { createSession, destroySession } from '@/lib/session';
+import { createSession, destroySession, createPending } from '@/lib/session';
+import { rateLimitDb } from '@/lib/rate-limit-db';
+import { sendVerificationEmail } from './email-tokens';
 import { rateLimit } from '@/lib/rate-limit';
 import { audit } from '@/lib/audit';
 
@@ -30,7 +32,7 @@ const ip = async () => (await headers()).get('x-forwarded-for')?.split(',')[0]?.
 const slugify = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 export async function register(_: FormState, fd: FormData): Promise<FormState> {
-  if (!rateLimit(`reg:${await ip()}`, 8, 60_000 * 10)) return { error: 'Demasiados intentos. Probá en unos minutos.' };
+  if (!(await rateLimitDb(`reg:${await ip()}`, 8, 60_000 * 10))) return { error: 'Demasiados intentos. Probá en unos minutos.' };
   const kind = fd.get('kind') === 'DOCTOR' ? 'DOCTOR' : 'PATIENT';
   const raw = Object.fromEntries(fd);
   const parsed = base.safeParse(raw);
@@ -63,6 +65,7 @@ export async function register(_: FormState, fd: FormData): Promise<FormState> {
     return u;
   });
   await audit(user.id, 'USER_REGISTER', 'User', user.id);
+  await sendVerificationEmail(user.id, user.email, user.firstName).catch(() => {});
   await createSession({ uid: user.id, role: user.role, name: `${user.firstName} ${user.lastName}` });
   redirect(kind === 'DOCTOR' ? '/doctor' : '/paciente');
 }
@@ -70,7 +73,7 @@ export async function register(_: FormState, fd: FormData): Promise<FormState> {
 export async function login(_: FormState, fd: FormData): Promise<FormState> {
   const email = String(fd.get('email') ?? '').toLowerCase().trim();
   const pass = String(fd.get('password') ?? '');
-  if (!rateLimit(`login:${await ip()}:${email}`, 10, 60_000 * 10)) return { error: 'Demasiados intentos. Probá en unos minutos.' };
+  if (!(await rateLimitDb(`login:${await ip()}:${email}`, 10, 60_000 * 10))) return { error: 'Demasiados intentos. Probá en unos minutos.' };
   const generic = { error: 'Email o contraseña incorrectos' };
   const user = await db.user.findUnique({ where: { email } });
   if (!user || !user.active) { await bcrypt.compare(pass, '$2a$12$invalidinvalidinvalidinvalidinvalidinvalidinvalidinvalidi'); return generic; }
@@ -82,6 +85,7 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
     return generic;
   }
   await db.user.update({ where: { id: user.id }, data: { failedLogins: 0, lockedUntil: null } });
+  if (user.totpEnabled) { await createPending(user.id); redirect('/login/2fa'); }
   await audit(user.id, 'LOGIN', 'User', user.id);
   await createSession({ uid: user.id, role: user.role, name: `${user.firstName} ${user.lastName}` });
   redirect(user.role === 'DOCTOR' || user.role === 'CLINIC_ADMIN' ? '/doctor' : user.role === 'PATIENT' ? '/paciente' : '/admin');

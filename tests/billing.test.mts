@@ -73,3 +73,8 @@ test('firma HMAC del webhook', () => {
   const raw = '{"eventId":"1"}'; const sig = signBody(raw, 's3cret');
   assert.ok(verifySignature(raw, sig, 's3cret')); assert.ok(!verifySignature(raw + ' ', sig, 's3cret')); assert.ok(!verifySignature(raw, '', 's3cret'));
 });
+test('plan con IA sin tope definido recibe el tope por defecto (no 0)', async () => {
+  const lucia = await db.doctor.findFirstOrThrow({ where: { user: { email: 'lucia.fernandez@hidoc.demo' } } });
+  const l = await limitsFor(lucia.id);
+  assert.equal(l.aiEnabled, true); assert.ok((l.aiTokensMonthly ?? 0) > 0);
+});
