@@ -11,6 +11,7 @@ export default async function Turnos() {
     <div className="space-y-2">{list.map((a) => <div key={a.id} className="card flex flex-wrap items-center justify-between gap-2">
       <div><b>Dr/a. {a.doctor.user.firstName} {a.doctor.user.lastName}</b><p className="text-sm text-slate-500">{fmtDateTime(a.startsAt)} · {a.type === 'VIRTUAL' ? 'Videoconsulta' : 'Presencial'}</p></div>
       <div className="flex items-center gap-3"><span className="badge bg-brand-50 text-brand-700">{L[a.status]}</span>
+        {a.invoiceStatus !== 'NONE' && <span className="badge bg-teal-500/10 text-teal-600" title="La emite el profesional por fuera de HI DOC!">{a.invoiceStatus === 'SENT' ? `Factura enviada${a.invoiceNote ? ' · ' + a.invoiceNote : ''}` : 'Factura solicitada'}</span>}
         {a.type === 'VIRTUAL' && ['SCHEDULED', 'CONFIRMED', 'IN_PROGRESS'].includes(a.status) && <a href={`/paciente/videoconsulta/${a.id}`} className="btn-accent">Ingresar a la videoconsulta</a>}
         {a.status === 'COMPLETED' && !a.review && <a href={`/paciente/opinar/${a.id}`} className="text-sm font-semibold text-brand-600">Opinar</a>}
         {['SCHEDULED', 'CONFIRMED'].includes(a.status) && a.startsAt > new Date() && <form action={cancelAppointment}><input type="hidden" name="id" value={a.id} /><button className="text-sm font-semibold text-red-600">Cancelar</button></form>}</div></div>)}

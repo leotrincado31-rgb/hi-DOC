@@ -17,13 +17,14 @@
 ## Despliegue (resumen)
 1. PostgreSQL 16 gestionado, con backups automáticos y restauración probada.
 2. `docker build -t hidoc .` → correr detrás de HTTPS (proxy/PaaS). `npx prisma db push` o migraciones + `npm run db:constraints` (restricción anti-solapamiento de turnos) en el primer arranque.
-3. Crons (cada hora, `Authorization: Bearer $CRON_SECRET`): `/api/cron/reminders`, `/api/cron/billing`.
+3. Crons (cada hora, `Authorization: Bearer $CRON_SECRET`): `/api/cron/reminders`, `/api/cron/billing`, `/api/cron/retention` (diario).
 4. Crear el primer ADMIN fuera de la app (el seed demo **no** se corre en producción) y activarle 2FA.
 
-## NO resuelto todavía (pendiente honesto)
-- Gestión de claves con KMS y rotación de `FIELD_ENCRYPTION_KEY` (hoy una clave en variable de entorno).
-- Almacenamiento de archivos en disco local (para multi-instancia: S3/R2 vía `StorageProvider`).
-- Backups cifrados y plan de recuperación: a definir con el proveedor de hosting.
-- Pentest externo, revisión legal (Ley 25.326/26.529, AAIP, consentimientos y términos reales), política de retención de datos.
-- Recetas/firma digital oficial, pasarelas reales (MP/PayPal), facturación AFIP, pruebas de carga.
-- Verificar en producción real que la CSP no bloquea ningún recurso externo que se agregue.
+## Resuelto después de esta etapa
+Rotación de claves/KMS, S3, backups verificados, escaneo de seguridad propio → `08-OPERACION-Y-SEGURIDAD.md`. Contratos de registro, retención, factura y reglas de teléfono/email → `07-LEGAL.md`.
+
+## Sigue pendiente (depende de terceros)
+- Probar KMS y S3 contra **AWS real** (hoy verificados con simuladores).
+- **Pentest externo** y **revisión legal de los textos** (los actuales son borradores).
+- Mercado Pago/PayPal reales (siguen en simulador), facturación electrónica automática (no se implementa: la emite el médico), receta con firma digital oficial.
+- Programar cron de backups/retención/vencimientos en el hosting.

@@ -18,6 +18,7 @@ export default async function Dashboard() {
     db.encounter.findMany({ where: { doctorId: doctor.id }, orderBy: { startedAt: 'desc' }, take: 5, include: { patient: { include: { user: true } } } }),
   ]);
   return (<><PageTitle title="Inicio" sub="Tu día de un vistazo." />
+    {!doctor.user.emailVerified && <Link href="/cuenta/seguridad" className="mb-4 block rounded-xl2 border border-red-200 bg-red-50 p-4 text-sm text-red-800"><b>Tu perfil NO es visible para los pacientes</b> hasta que confirmes tu email. Revisá tu bandeja o reenviá el enlace desde Seguridad. →</Link>}
     {doctor.verification !== 'VERIFIED' && <Link href="/doctor/perfil" className="mb-4 block rounded-xl2 bg-amber-50 p-4 text-sm text-amber-800">Tu perfil aún no está verificado ({doctor.verification === 'PENDING' ? 'en revisión' : 'subí tu documentación para obtener la insignia'}). →</Link>}
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {([['Turnos de hoy', today.length], ['Próximos turnos', upcoming], ['Consultas en borrador', pendingDrafts], ['Pacientes', patients]] as const).map(([l, v]) => <div key={l} className="card"><p className="label">{l}</p><p className="text-3xl font-bold text-brand-900">{v}</p></div>)}</div>

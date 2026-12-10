@@ -15,7 +15,7 @@ export const haversineKm = (a: { lat: number; lng: number }, b: { lat: number; l
 
 export async function searchDoctors(p: SearchParams) {
   const where: Prisma.DoctorWhereInput = {
-    user: { active: true },
+    user: { active: true, emailVerified: true }, // perfil publicable sólo con email confirmado
     ...(p.specialty ? { specialties: { some: { specialty: { slug: p.specialty } } } } : {}),
     ...(p.city ? { locations: { some: { city: { contains: p.city, mode: 'insensitive' } } } } : {}),
     ...(p.modality === 'VIRTUAL' ? { modality: { in: ['VIRTUAL', 'BOTH'] } } : p.modality === 'IN_PERSON' ? { modality: { in: ['IN_PERSON', 'BOTH'] } } : {}),

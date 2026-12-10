@@ -39,3 +39,5 @@ Está: bcrypt, JWT httpOnly, bloqueo por intentos, rate-limit, RBAC en middlewar
 Falta antes de producción: gestión de claves (KMS) y rotación, backups verificados, pentest, revisión legal (Ley 25.326/26.529, RNBD), política de retención, almacenamiento de archivos multi-instancia. (2FA, verificación de email y rate-limit compartido ya están: ver `docs/06-LANZAMIENTO.md`.)
 
 **Etapa 6 (lanzamiento, parcial):** 2FA TOTP, recuperación de contraseña, verificación de email, rate-limit compartido, CSP, healthcheck, Dockerfile. Detalle y pendientes en `docs/06-LANZAMIENTO.md`.
+
+**Etapa 6 (cierre):** claves versionadas + KMS + rotación, S3, backups verificados, escaneo de seguridad, contratos/declaraciones de registro, retención y factura opcional: ver `docs/07-LEGAL.md` y `docs/08-OPERACION-Y-SEGURIDAD.md`.

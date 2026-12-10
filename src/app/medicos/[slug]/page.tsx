@@ -16,7 +16,7 @@ export default async function DoctorProfile({ params }: { params: Promise<{ slug
   const { slug } = await params;
   const d = await db.doctor.findUnique({ where: { slug }, include: { user: true, specialties: { include: { specialty: true } }, locations: true, educations: true, institutions: true,
     insurances: { include: { insurance: true } }, reviews: { where: { status: 'PUBLISHED' }, include: { reply: true }, orderBy: { createdAt: 'desc' }, take: 20 } } });
-  if (!d || !d.user.active) notFound();
+  if (!d || !d.user.active || !d.user.emailVerified) notFound(); // perfil no publicado hasta confirmar el email
   const s = await getSession();
   const slots = (await getAvailableSlots(d.id, 14)).slice(0, 80).map((x) => ({ iso: x.startsAt.toISOString(), type: x.type, day: Math.floor((x.startsAt.getTime() - 3 * 3600_000) / 86_400_000), wd: localParts(x.startsAt).wd }));
   const n = d.reviews.length;

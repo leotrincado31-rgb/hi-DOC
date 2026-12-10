@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { Prisma } from '@prisma/client';
 import { db } from '@/lib/db';
 import { requireRole } from '@/lib/session';
+import { encryptField } from '@/lib/crypto';
 import { audit } from '@/lib/audit';
 import { getAvailableSlots } from './slots';
 import { randomUUID } from 'node:crypto';
@@ -11,12 +12,28 @@ import { notifyAppointment } from './notify';
 
 export type ActionState = { error?: string; ok?: string } | undefined;
 
+type Inv = { data: { invoiceStatus?: string; invoiceName?: string; invoiceTaxIdEnc?: string | null; invoiceCondition?: string } };
+/** Factura opcional que elige el paciente (la emite el médico fuera de la app). */
+function parseInvoice(fd: FormData): Inv | { error: string } {
+  if (fd.get('wantInvoice') !== 'on') return { data: {} };
+  const name = String(fd.get('invoiceName') ?? '').trim(); const tax = String(fd.get('invoiceTaxId') ?? '').replace(/[\s.-]/g, ''); const cond = String(fd.get('invoiceCondition') ?? '');
+  if (name.length < 3 || name.length > 120) return { error: 'Factura: ingresá el nombre o razón social' };
+  if (!/^\d{7,11}$/.test(tax)) return { error: 'Factura: ingresá un DNI, CUIL o CUIT válido (sólo números)' };
+  if (!['CONSUMIDOR_FINAL', 'MONOTRIBUTO', 'RESP_INSCRIPTO', 'EXENTO'].includes(cond)) return { error: 'Factura: elegí tu condición frente al IVA' };
+  return { data: { invoiceStatus: 'REQUESTED', invoiceName: name, invoiceTaxIdEnc: encryptField(tax), invoiceCondition: cond } };
+}
+
 export async function bookAppointment(_: ActionState, fd: FormData): Promise<ActionState> {
   const s = await requireRole('PATIENT');
   const p = z.object({ doctorId: z.string(), startsAt: z.coerce.date(), type: z.enum(['IN_PERSON', 'VIRTUAL']), reason: z.string().max(300).optional() }).safeParse(Object.fromEntries(fd));
+  const inv = parseInvoice(fd); if ('error' in inv) return inv;
   if (!p.success) return { error: 'Datos de turno inválidos' };
   const patient = await db.patient.findUnique({ where: { userId: s.uid } });
   if (!patient) return { error: 'Perfil de paciente no encontrado' };
+  // Reglas de reserva: el paciente debe tener teléfono cargado; el médico debe tener su email confirmado (perfil publicable)
+  const [me, doc] = await Promise.all([db.user.findUniqueOrThrow({ where: { id: s.uid } }), db.doctor.findUnique({ where: { id: p.data.doctorId }, include: { user: true } })]);
+  if (!doc || !doc.user.active || !doc.user.emailVerified) return { error: 'Este profesional no está disponible para reservar.' };
+  if (!me.phone) return { error: 'Para reservar necesitás cargar tu teléfono en «Mis datos» (te avisamos ahí por tu turno).' };
   // Re-validar contra la disponibilidad real (no confiar en el cliente)
   const slots = await getAvailableSlots(p.data.doctorId, 30);
   const slot = slots.find((x) => x.startsAt.getTime() === p.data.startsAt.getTime());
@@ -24,7 +41,7 @@ export async function bookAppointment(_: ActionState, fd: FormData): Promise<Act
   try {
     const appt = await db.appointment.create({
       data: { doctorId: p.data.doctorId, patientId: patient.id, startsAt: slot.startsAt, endsAt: slot.endsAt, type: slot.type, reason: p.data.reason,
-        videoRoom: slot.type === 'VIRTUAL' ? randomUUID() : null },
+        videoRoom: slot.type === 'VIRTUAL' ? randomUUID() : null, ...inv.data },
     });
     // Reservar con un médico crea la relación asistencial: habilita acceso a la HC (revocable por el paciente)
     await db.patientAccessGrant.upsert({

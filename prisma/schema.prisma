@@ -48,6 +48,10 @@ enum ConsentType {
   AI_ASSIST
   AUDIO_PROCESSING
   SHARE_RECORD
+  TERMS
+  HEALTH_DATA
+  DOCTOR_CONTRACT
+  DOCTOR_DECLARATION
 }
 enum DocCategory {
   LAB
@@ -391,6 +395,13 @@ model Appointment {
 
   @@index([doctorId, startsAt])
   @@index([patientId, startsAt])
+  // Factura opcional: la elige el paciente al reservar; el profesional la emite FUERA de la app (ARCA/AFIP) y marca "enviada".
+  invoiceStatus    String   @default("NONE") // NONE | REQUESTED | SENT
+  invoiceName      String?
+  invoiceTaxIdEnc  String?  // CUIT/CUIL/DNI cifrado
+  invoiceCondition String?  // CONSUMIDOR_FINAL | MONOTRIBUTO | RESP_INSCRIPTO | EXENTO
+  invoiceSentAt    DateTime?
+  invoiceNote      String?  // nº de comprobante informado por el médico (opcional)
 }
 
 model Encounter {

@@ -53,6 +53,14 @@ async function main() {
   }
   const pu = await mk('paciente@hidoc.demo', 'PATIENT', 'Paula', 'Demo');
   await db.patient.upsert({ where: { userId: pu.id }, update: {}, create: { userId: pu.id, city: 'Buenos Aires', sex: 'F', birthDate: new Date('1988-04-12') } });
+  // Demo: teléfono y aceptación vigente de textos legales (si no, los gates de reserva/legales bloquearían las cuentas de prueba)
+  const { LEGAL_VERSION } = await import('../src/modules/legal/documents');
+  const need: Record<string, ('TERMS' | 'HEALTH_DATA' | 'DOCTOR_CONTRACT' | 'DOCTOR_DECLARATION')[]> = { PATIENT: ['TERMS', 'HEALTH_DATA'], DOCTOR: ['DOCTOR_CONTRACT', 'DOCTOR_DECLARATION'] };
+  for (const u of await db.user.findMany({ where: { email: { endsWith: '@hidoc.demo' } } })) {
+    if (!u.phone) await db.user.update({ where: { id: u.id }, data: { phone: '+541155550000' } });
+    for (const type of need[u.role] ?? []) if (!(await db.consent.findFirst({ where: { userId: u.id, type, version: LEGAL_VERSION } })))
+      await db.consent.create({ data: { userId: u.id, type, version: LEGAL_VERSION, granted: true } });
+  }
   console.log('Demo listo. Cuentas (clave Demo-HiDoc-2026): admin@hidoc.demo · paciente@hidoc.demo · lucia.fernandez@hidoc.demo');
 }
 main().finally(() => db.$disconnect());

@@ -7,6 +7,9 @@ import { db } from '@/lib/db';
 import { createSession, destroySession, createPending } from '@/lib/session';
 import { rateLimitDb } from '@/lib/rate-limit-db';
 import { sendVerificationEmail } from './email-tokens';
+import { consentsFrom } from '@/modules/legal/consents';
+import { phoneSchema } from './phone';
+import { LEGAL_VERSION } from '@/modules/legal/documents';
 import { rateLimit } from '@/lib/rate-limit';
 import { audit } from '@/lib/audit';
 
@@ -20,7 +23,7 @@ const base = z.object({
   password,
   firstName: z.string().trim().min(1, 'Nombre requerido').max(60),
   lastName: z.string().trim().min(1, 'Apellido requerido').max(60),
-  acceptTerms: z.literal('on', { message: 'Debés aceptar los términos y la política de privacidad' }),
+  phone: phoneSchema,
 });
 const doctorExtra = z.object({
   licenseNumber: z.string().trim().min(3, 'Matrícula requerida').max(30),
@@ -38,6 +41,7 @@ export async function register(_: FormState, fd: FormData): Promise<FormState> {
   const parsed = base.safeParse(raw);
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const d = parsed.data;
+  const consents = consentsFrom(kind, fd); if ('error' in consents) return consents; // aceptación expresa de contrato/declaración antes de crear la cuenta
   let extra: z.infer<typeof doctorExtra> | null = null;
   if (kind === 'DOCTOR') {
     const e = doctorExtra.safeParse(raw);
@@ -48,8 +52,9 @@ export async function register(_: FormState, fd: FormData): Promise<FormState> {
 
   const passwordHash = await bcrypt.hash(d.password, 12);
   const user = await db.$transaction(async (tx) => {
-    const u = await tx.user.create({ data: { email: d.email, passwordHash, role: kind, firstName: d.firstName, lastName: d.lastName } });
-    await tx.consent.create({ data: { userId: u.id, type: 'DATA_PROCESSING', version: '2026-01', granted: true, ip: await ip() } });
+    const u = await tx.user.create({ data: { email: d.email, passwordHash, role: kind, firstName: d.firstName, lastName: d.lastName, phone: d.phone } });
+    const addr = await ip();
+    await tx.consent.createMany({ data: [...consents, 'DATA_PROCESSING' as const].map((type) => ({ userId: u.id, type, version: LEGAL_VERSION, granted: true, ip: addr })) });
     if (kind === 'PATIENT') await tx.patient.create({ data: { userId: u.id } });
     else {
       const free = await tx.plan.findUnique({ where: { code: 'FREE' } });
