@@ -36,6 +36,6 @@ Cada integración externa se documenta en `docs/02-INTEGRACIONES.md`.
 
 ## Seguridad: lo que está y lo que falta
 Está: bcrypt, JWT httpOnly, bloqueo por intentos, rate-limit, RBAC en middleware **y** en cada acción, cifrado de campos clínicos, validación de archivos por firma, headers de seguridad, auditoría.
-Falta antes de producción: 2FA, verificación de email, rate-limit distribuido (Redis), gestión de claves (KMS) y rotación, backups verificados, pentest, revisión legal (Ley 25.326/26.529, RNBD, ANMAT para IA), política de retención.
+Falta antes de producción: gestión de claves (KMS) y rotación, backups verificados, pentest, revisión legal (Ley 25.326/26.529, RNBD), política de retención, almacenamiento de archivos multi-instancia. (2FA, verificación de email y rate-limit compartido ya están: ver `docs/06-LANZAMIENTO.md`.)
 
 **Etapa 6 (lanzamiento, parcial):** 2FA TOTP, recuperación de contraseña, verificación de email, rate-limit compartido, CSP, healthcheck, Dockerfile. Detalle y pendientes en `docs/06-LANZAMIENTO.md`.
