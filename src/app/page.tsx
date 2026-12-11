@@ -1,34 +1,36 @@
 import Link from 'next/link';
-import { Logo } from '@/components/Logo';
-import { getSession } from '@/lib/session';
+import { PublicHeader } from '@/components/PublicHeader';
+import { Icon, type IconName } from '@/components/Icon';
 
-export default async function Home() {
-  const s = await getSession();
-  const home = s?.role === 'DOCTOR' ? '/doctor' : s?.role === 'PATIENT' ? '/paciente' : s ? '/admin' : '/login';
-  const feats: [string, string][] = [
-    ['Encontrá médicos cerca', 'Buscá por especialidad, distancia, obra social y disponibilidad. Mapa y listado.'],
-    ['Turnos sin fricción', 'Reservá desde el perfil del médico. Sin superposiciones ni llamados.'],
-    ['Historia clínica segura', 'Notas cifradas, acceso sólo con tu autorización y auditoría de cada lectura.'],
-    ['HI DOC! AI para médicos', 'Copiloto clínico que se activa sólo cuando el profesional lo decide. (Próximamente)'],
-  ];
+const FEATS: [IconName, string, string][] = [
+  ['search', 'Encontrá médicos cerca', 'Buscá por especialidad, distancia, cobertura y disponibilidad. Mapa y listado.'],
+  ['cal', 'Turnos sin fricción', 'Reservá desde el perfil del médico. Sin superposiciones ni llamados.'],
+  ['video', 'Videoconsulta integrada', 'Sala de espera, chat y consentimiento registrado. Sin instalar nada.'],
+  ['lock', 'Historia clínica segura', 'Notas cifradas, acceso sólo con tu autorización y auditoría de cada lectura.'],
+  ['star', 'Opiniones verificadas', 'Sólo opinan pacientes con una consulta real. Anónimas y moderadas.'],
+  ['spark', 'HI DOC! AI para médicos', 'Copiloto clínico opcional: se activa sólo cuando el profesional lo decide.'],
+];
+export default function Home() {
   return (
     <div>
-      <header className="mx-auto flex max-w-6xl items-center justify-between p-4"><Logo />
-        <nav className="flex items-center gap-2 text-sm font-semibold">
-          <Link href="/medicos" className="px-3 py-2 text-slate-600">Buscar médicos</Link><Link href="/precios" className="px-3 py-2 text-slate-600">Precios</Link>
-          <Link href={home} className="btn-primary">{s ? 'Mi panel' : 'Ingresar'}</Link></nav></header>
-      <section className="mx-auto max-w-6xl px-4 pb-16 pt-14 text-center md:pt-24">
-        <span className="badge bg-teal-500/10 text-teal-600">Salud digital para Argentina y Latinoamérica</span>
-        <h1 className="mx-auto mt-5 max-w-3xl text-4xl font-extrabold tracking-tight text-brand-900 md:text-6xl">Tu médico, <span className="bg-gradient-to-r from-brand-500 to-teal-500 bg-clip-text text-transparent">a un clic</span>.</h1>
-        <p className="mx-auto mt-5 max-w-xl text-lg text-slate-600">Reservá turnos, hacé videoconsultas y tené tu historia clínica ordenada. Para profesionales: agenda, historia clínica y un copiloto de IA que trabaja a tu lado.</p>
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <Link href="/medicos" className="btn-accent px-6 py-3">Buscar un médico</Link>
-          <Link href="/registro" className="btn-ghost px-6 py-3">Soy profesional de la salud</Link></div>
+      <section className="relative overflow-hidden bg-[radial-gradient(120%_80%_at_80%_0%,#0F3A63_0%,#0A1930_55%)] text-white">
+        <span className="pointer-events-none absolute -right-32 -top-32 h-[28rem] w-[28rem] rounded-full bg-[radial-gradient(circle,rgba(25,211,181,.22),transparent_70%)]" />
+        <PublicHeader dark />
+        <div className="relative mx-auto max-w-6xl px-4 pb-24 pt-16 md:pt-24">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-500/[.12] px-3 py-1 text-xs font-semibold uppercase tracking-[0.08em] text-teal-500">Salud digital · Argentina y Latinoamérica</span>
+          <h1 className="mt-5 max-w-3xl text-[44px] font-bold leading-[1.04] tracking-[-0.04em] md:text-[68px]">Tu médico, a un clic.<br /><span className="text-teal-500">Tu historia clínica, en orden.</span></h1>
+          <p className="mt-6 max-w-xl text-lg leading-relaxed text-[#AFC0DB]">Reservá turnos, hacé videoconsultas y tené tu salud ordenada. Para profesionales: agenda, historia clínica y un copiloto de IA que trabaja a tu lado.</p>
+          <div className="mt-9 flex flex-wrap gap-3">
+            <Link href="/medicos" className="btn-accent px-6 py-3">Buscar un médico</Link>
+            <Link href="/registro" className="btn border border-white/20 bg-white/5 px-6 py-3 text-white hover:bg-white/10">Soy profesional de la salud</Link></div>
+        </div>
       </section>
-      <section className="mx-auto grid max-w-6xl gap-4 px-4 pb-20 sm:grid-cols-2 lg:grid-cols-4">
-        {feats.map(([t, d]) => <div key={t} className="card"><h3 className="font-bold text-brand-900">{t}</h3><p className="mt-2 text-sm text-slate-600">{d}</p></div>)}
+      <section className="mx-auto max-w-6xl px-4 py-20">
+        <h2 className="max-w-xl text-3xl font-bold tracking-[-0.03em]">Todo el recorrido de la consulta, en un solo lugar</h2>
+        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {FEATS.map(([i, t, d]) => <div key={t} className="card"><span className="grid h-10 w-10 place-items-center rounded-[10px] bg-brand-50 text-brand-500"><Icon name={i} size={19} /></span><h3 className="mt-4 font-bold tracking-[-0.01em]">{t}</h3><p className="mt-1.5 text-sm leading-relaxed text-slate-500">{d}</p></div>)}</div>
       </section>
-      <footer className="border-t border-slate-200 py-8 text-center text-xs text-slate-500">© 2026 HI DOC! · HI DOC! no reemplaza la atención médica de urgencia: ante una emergencia llamá al 107 (SAME).</footer>
+      <footer className="border-t border-slate-200 bg-white py-8 text-center text-xs text-slate-500">© 2026 HI DOC! · No reemplaza la atención médica de urgencia: ante una emergencia llamá al 107 (SAME).</footer>
     </div>
   );
 }

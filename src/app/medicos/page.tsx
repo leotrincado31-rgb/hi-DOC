@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { db } from '@/lib/db';
 import { searchDoctors } from '@/modules/doctors/search';
-import { Logo } from '@/components/Logo';
+import { PublicHeader } from '@/components/PublicHeader';
+import { Icon } from '@/components/Icon';
 import { money } from '@/components/Shell';
 import { DoctorMap } from './DoctorMap';
 import { NearMe } from './NearMe';
@@ -19,8 +20,10 @@ export default async function Medicos({ searchParams }: { searchParams: Promise<
   ]);
   const pins = rows.filter((r) => r.loc).map((r) => ({ slug: r.slug, name: `Dr/a. ${r.user.firstName} ${r.user.lastName}`, lat: r.loc!.lat, lng: r.loc!.lng }));
   return (
-    <main className="mx-auto max-w-6xl p-4"><div className="py-2"><Logo /></div>
-      <form className="card mt-4 grid gap-3 md:grid-cols-4">
+    <><PublicHeader />
+    <main className="mx-auto max-w-6xl px-4 pb-10 pt-8">
+      <h1 className="text-[27px] font-bold tracking-[-0.03em]">Encontrá tu profesional</h1><p className="mt-1 text-sm text-slate-500">Filtrá por especialidad, cobertura, modalidad y cercanía.</p>
+      <form className="card mt-5 grid gap-3 md:grid-cols-4">
         <input name="q" defaultValue={sp.q} placeholder="Nombre o apellido" className="input" />
         <select name="especialidad" defaultValue={sp.especialidad ?? ''} className="input"><option value="">Todas las especialidades</option>{specialties.map((s) => <option key={s.id} value={s.slug}>{s.name}</option>)}</select>
         <input name="ciudad" defaultValue={sp.ciudad} placeholder="Ciudad" className="input" />
@@ -34,20 +37,21 @@ export default async function Medicos({ searchParams }: { searchParams: Promise<
         <section aria-label="Resultados" className="space-y-3">
           <p className="text-sm text-slate-500">{rows.length} profesional{rows.length === 1 ? '' : 'es'}</p>
           {rows.map((r) => (
-            <Link key={r.id} href={`/medicos/${r.slug}`} className="card block hover:border-brand-500">
+            <Link key={r.id} href={`/medicos/${r.slug}`} className="card block transition hover:border-teal-600 hover:shadow-pop">
               <div className="flex items-start justify-between gap-3">
-                <div><h2 className="font-bold text-brand-900">Dr/a. {r.user.firstName} {r.user.lastName}
-                  {r.verification === 'VERIFIED' && <span className="badge ml-2 bg-teal-500/10 text-teal-600" title="Matrícula y títulos verificados">✓ Verificado</span>}</h2>
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-teal-500 to-[#0A9FE0] text-sm font-bold text-[#06182E]">{r.user.firstName[0]}{r.user.lastName[0]}</span>
+                <div className="min-w-0 flex-1"><h2 className="font-bold tracking-[-0.01em] text-ink">Dr/a. {r.user.firstName} {r.user.lastName}
+                  {r.verification === 'VERIFIED' && <span className="badge ml-2 bg-teal-500/10 text-teal-700" title="Matrícula y títulos verificados"><Icon name="shield" size={12} />Verificado</span>}</h2>
                   <p className="text-sm text-slate-600">{r.specialties.map((s) => s.specialty.name).join(', ')}</p>
-                  <p className="mt-1 text-xs text-slate-500">{r.loc ? `${r.loc.address}, ${r.loc.city}` : 'Sin ubicación'}{r.distanceKm != null && ` · a ${r.distanceKm.toFixed(1)} km`}</p></div>
-                <div className="text-right text-sm"><p className="font-semibold">{money(r.consultationFee, r.currency)}</p>
+                  <p className="mt-1 flex items-center gap-1 text-xs text-slate-500"><Icon name="pin" size={12} />{r.loc ? `${r.loc.address}, ${r.loc.city}` : 'Sin ubicación'}{r.distanceKm != null && ` · a ${r.distanceKm.toFixed(1)} km`}</p></div>
+                <div className="text-right text-sm"><p className="num font-semibold">{money(r.consultationFee, r.currency)}</p>
                   <p className="text-xs text-slate-500">{r.modality === 'BOTH' ? 'Presencial y virtual' : r.modality === 'VIRTUAL' ? 'Virtual' : 'Presencial'}</p>
-                  {r.ratingAvg && <p className="text-xs text-amber-600">★ {r.ratingAvg.toFixed(1)} ({r.ratingCount})</p>}</div></div>
+                  {r.ratingAvg && <p className="num text-xs font-semibold text-amber-600">★ {r.ratingAvg.toFixed(1)} <span className="font-normal text-slate-400">({r.ratingCount})</span></p>}</div></div>
             </Link>))}
           {rows.length === 0 && <div className="card text-center text-slate-500">No encontramos profesionales con esos filtros.</div>}
         </section>
         <div className="h-[420px] overflow-hidden rounded-xl2 border border-slate-200 lg:sticky lg:top-4 lg:h-[560px]"><DoctorMap pins={pins} /></div>
       </div>
-    </main>
+    </main></>
   );
 }

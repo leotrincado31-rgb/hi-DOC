@@ -2,15 +2,14 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Form, Field } from '@/components/ui';
-import { Logo } from '@/components/Logo';
+import { AuthShell } from '@/components/AuthShell';
 import { LegalChecks } from '@/components/LegalChecks';
 import { register } from '@/modules/auth/actions';
 
 export function RegisterForm({ specialties }: { specialties: { id: string; name: string }[] }) {
   const [kind, setKind] = useState<'PATIENT' | 'DOCTOR'>('PATIENT');
   return (
-    <main className="grid min-h-screen place-items-center p-4">
-      <div className="w-full max-w-md"><div className="mb-6 flex justify-center"><Logo /></div>
+    <AuthShell wide>
         <div className="card">
           <div className="mb-5 grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1" role="tablist">
             {([['PATIENT', 'Soy paciente'], ['DOCTOR', 'Soy médico/a']] as const).map(([k, l]) => (
@@ -34,7 +33,6 @@ export function RegisterForm({ specialties }: { specialties: { id: string; name:
           </Form>
         </div>
         <p className="mt-4 text-center text-sm text-slate-500">¿Ya tenés cuenta? <Link className="font-semibold text-brand-600" href="/login">Ingresá</Link></p>
-      </div>
-    </main>
+      </AuthShell>
   );
 }

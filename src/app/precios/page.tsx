@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { db } from '@/lib/db';
-import { Logo } from '@/components/Logo';
+import { PublicHeader } from '@/components/PublicHeader';
+import { Icon } from '@/components/Icon';
 import { money } from '@/components/Shell';
 import type { PlanLimits } from '@/modules/billing/limits';
 export const metadata = { title: 'Planes y precios' };
@@ -8,23 +9,20 @@ export const dynamic = 'force-dynamic';
 
 export default async function Precios() {
   const plans = await db.plan.findMany({ where: { active: true }, orderBy: { priceMonthly: 'asc' } });
-  return (
-    <main className="mx-auto max-w-5xl p-4"><div className="py-4"><Logo /></div>
-      <h1 className="mt-8 text-center text-3xl font-extrabold text-brand-900">Planes para profesionales</h1>
-      <p className="mt-2 text-center text-slate-500">Los pacientes usan HI DOC! gratis. Precios y límites configurables desde el panel de administración.</p>
-      <div className="mt-10 grid gap-4 md:grid-cols-3">
-        {plans.map((p) => { const l = p.limits as unknown as PlanLimits; return (
-          <div key={p.id} className={`card ${p.code === 'PREMIUM' ? 'ring-2 ring-brand-500' : ''}`}>
-            <h2 className="text-lg font-bold text-brand-900">{p.name}</h2>
-            <p className="mt-2 text-3xl font-extrabold">{p.priceMonthly === 0 ? 'Gratis' : money(p.priceMonthly, p.currency)}<span className="text-sm font-medium text-slate-500">{p.priceMonthly ? ' /mes' : ''}</span></p>
-            <ul className="mt-4 space-y-2 text-sm text-slate-600">
-              <li>✓ Perfil, agenda y gestión de pacientes</li><li>✓ Historia clínica digital</li>
-              <li>✓ {Math.round(l.storageMb / 1000 * 10) / 10} GB de documentos</li><li>✓ {Math.round(l.videoMinutesMonthly / 60)} h de videoconsulta / mes</li>
-              <li className={l.aiEnabled ? 'font-semibold text-brand-700' : 'text-slate-400'}>{l.aiEnabled ? '✓ HI DOC! AI (copiloto clínico)' : '✗ HI DOC! AI'}</li></ul>
-            <Link href="/registro" className={`mt-6 w-full ${p.code === 'PREMIUM' ? 'btn-accent' : 'btn-ghost'}`}>Empezar</Link>
-          </div>); })}
+  return (<><PublicHeader />
+    <main className="mx-auto max-w-5xl px-4 pb-16 pt-14">
+      <h1 className="text-center text-[34px] font-bold tracking-[-0.035em]">Planes para profesionales</h1>
+      <p className="mx-auto mt-2 max-w-lg text-center text-slate-500">Los pacientes usan HI DOC! gratis. Empezá con el plan Free y pasá a Premium cuando lo necesites.</p>
+      <div className="mt-12 grid gap-4 md:grid-cols-3">
+        {plans.map((p) => { const l = p.limits as unknown as PlanLimits; const hi = p.code === 'PREMIUM';
+          const row = (ok: boolean, t: string) => <li className={`flex items-start gap-2 ${ok ? '' : 'text-slate-400'}`}><Icon name="check" size={16} className={`mt-0.5 shrink-0 ${ok ? (hi ? 'text-teal-500' : 'text-teal-600') : 'text-slate-300'}`} />{t}</li>;
+          return (<div key={p.id} className={`relative rounded-xl2 p-6 ${hi ? 'border border-[#14335A] bg-[radial-gradient(120%_90%_at_100%_0%,#0F3A63_0%,#0A1930_55%)] text-white shadow-pop' : 'border border-slate-200 bg-white'}`}>
+            {hi && <span className="absolute right-5 top-5 rounded-md bg-teal-500 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[#04223A]">Recomendado</span>}
+            <h2 className="text-lg font-bold">{p.name}</h2>
+            <p className="num mt-3 text-4xl font-bold tracking-[-0.04em]">{p.priceMonthly === 0 ? 'Gratis' : money(p.priceMonthly, p.currency)}<span className={`text-sm font-medium tracking-normal ${hi ? 'text-[#9FB0CE]' : 'text-slate-500'}`}>{p.priceMonthly ? ' /mes' : ''}</span></p>
+            <ul className={`mt-6 space-y-2.5 text-sm ${hi ? 'text-[#D3DCEC]' : 'text-slate-600'}`}>
+              {row(true, 'Perfil, agenda y gestión de pacientes')}{row(true, 'Historia clínica digital')}{row(true, `${Math.round((l.storageMb / 1000) * 10) / 10} GB de documentos`)}{row(true, `${Math.round(l.videoMinutesMonthly / 60)} h de videoconsulta / mes`)}{row(!!l.aiEnabled, 'HI DOC! AI (copiloto clínico)')}</ul>
+            <Link href="/registro" className={`mt-7 w-full ${hi ? 'btn-accent' : 'btn-ghost'}`}>Empezar</Link></div>); })}
       </div>
-      <p className="mt-8 text-center text-xs text-slate-400">Cobro de suscripciones: integración con medios de pago preparada (Etapa 5). Aún no se procesan pagos.</p>
-    </main>
-  );
+    </main></>);
 }
