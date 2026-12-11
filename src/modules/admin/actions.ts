@@ -29,3 +29,12 @@ export async function moderateReview(fd: FormData) {
   await audit(s.uid, 'ADMIN_REVIEW_MODERATE', 'Review', String(fd.get('id')));
   revalidatePath('/admin/opiniones');
 }
+
+/** Piloto sin proveedor de email: el admin confirma el email a mano (queda auditado). */
+export async function confirmEmailManually(fd: FormData) {
+  const s = await requireRole('ADMIN');
+  const id = String(fd.get('id'));
+  await db.user.update({ where: { id }, data: { emailVerified: true } });
+  await audit(s.uid, 'ADMIN_EMAIL_CONFIRM_MANUAL', 'User', id);
+  revalidatePath('/admin/usuarios');
+}

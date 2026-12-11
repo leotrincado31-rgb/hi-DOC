@@ -1,0 +1,27 @@
+# Prueba local en tu computadora (necesita Docker): docker compose up --build
+# Después abrí http://localhost:3000  (datos de DEMO, claves de ejemplo: NO usar en internet)
+services:
+  db:
+    image: postgres:16
+    environment: { POSTGRES_USER: hidoc, POSTGRES_PASSWORD: hidoc, POSTGRES_DB: hidoc }
+    volumes: [dbdata:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U hidoc"], interval: 5s, retries: 10 }
+  app:
+    build: .
+    depends_on: { db: { condition: service_healthy } }
+    ports: ["3000:3000"]
+    environment:
+      DATABASE_URL: postgresql://hidoc:hidoc@db:5432/hidoc
+      AUTH_SECRET: prueba-local-cambiar-0123456789abcdef0123456789abcdef
+      FIELD_ENCRYPTION_KEYS: "local1:0000000000000000000000000000000000000000000000000000000000000001"
+      APP_URL: http://localhost:3000
+      CRON_SECRET: cron-local
+      NODE_ENV: production
+      REQUIRE_ADMIN_2FA: "0"
+      BILLING_ALLOW_SIMULATOR: "1"
+      BILLING_WEBHOOK_SECRET: local
+      PILOT_MODE: "1"
+      SEED_DEMO: "1"
+      STORAGE_DIR: /data
+    volumes: [files:/data]
+volumes: { dbdata: {}, files: {} }

@@ -1,0 +1,28 @@
+# Blueprint de Render (https://render.com): "New > Blueprint" y elegí este repo.
+# Crea la app (Docker) + PostgreSQL. Después completá las variables marcadas sync:false.
+# Revisá precios/planes y la región (Virginia/Oregon/Frankfurt/Singapore; no hay Sudamérica en Render).
+services:
+  - type: web
+    name: hidoc
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    envVars:
+      - { key: NODE_ENV, value: production }
+      - { key: DATABASE_URL, fromDatabase: { name: hidoc-db, property: connectionString } }
+      - { key: AUTH_SECRET, generateValue: true }
+      - { key: CRON_SECRET, generateValue: true }
+      - { key: FIELD_ENCRYPTION_KEYS, sync: false }   # formato  2026a:<64 hex>   (openssl rand -hex 32). GUARDALA aparte.
+      - { key: APP_URL, sync: false }                 # https://<tu-servicio>.onrender.com
+      - { key: ADMIN_EMAIL, sync: false }
+      - { key: ADMIN_PASSWORD, sync: false }          # 12+ caracteres, letras y números
+      - { key: PILOT_MODE, value: "1" }
+      - { key: REQUIRE_ADMIN_2FA, value: "0" }        # sólo piloto; en lanzamiento real quitar (2FA obligatorio)
+      - { key: BILLING_ALLOW_SIMULATOR, value: "1" }  # pagos SIMULADOS; quitar antes de cobrar
+      - { key: BILLING_WEBHOOK_SECRET, generateValue: true }
+      - { key: STORAGE_DIR, value: /data }
+    disk: { name: files, mountPath: /data, sizeGB: 5 }
+databases:
+  - name: hidoc-db
+    plan: basic-256mb
+    postgresMajorVersion: "16"
