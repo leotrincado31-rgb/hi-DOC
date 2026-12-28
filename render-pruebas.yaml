@@ -16,6 +16,10 @@ services:
       - { key: HIDOC_PRUEBAS, value: "1" }
       - { key: SEED_DEMO, value: "1" }
       - { key: PILOT_MODE, value: "1" }
+      - { key: LEGAL_NAME, sync: false }
+      - { key: LEGAL_CUIT, sync: false }
+      - { key: LEGAL_ADDRESS, sync: false }
+      - { key: LEGAL_EMAIL, sync: false }
       - { key: REQUIRE_ADMIN_2FA, value: "0" }
       - { key: BILLING_ALLOW_SIMULATOR, value: "1" }
       - { key: STORAGE_DIR, value: /tmp/hidoc }

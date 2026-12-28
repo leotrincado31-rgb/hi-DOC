@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Logo } from '@/components/Logo';
 import { ALL_DOCS, LEGAL_VERSION } from '@/modules/legal/documents';
+export const dynamic = 'force-dynamic'; // los datos del responsable se leen al atender
 export default async function Legal({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params; const d = ALL_DOCS.find((x) => x.slug === slug); if (!d) notFound();
   return (<main className="mx-auto max-w-2xl p-4"><div className="py-2"><Logo /></div>

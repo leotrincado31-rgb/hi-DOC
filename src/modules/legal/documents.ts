@@ -4,6 +4,12 @@
  * debe revisarlo y aprobarlo un abogado matriculado (ver docs/07-LEGAL.md). Los textos no constituyen asesoramiento legal.
  */
 export const LEGAL_VERSION = '2026-12-d2';
+// Datos del responsable: salen de la configuración del despliegue, no del código (el repositorio es público).
+const env = (k: string, falta: string) => process.env[k]?.trim() || `[${falta} A COMPLETAR]`;
+const RESPONSABLE = `${env('LEGAL_NAME', 'NOMBRE O RAZÓN SOCIAL')}, CUIT ${env('LEGAL_CUIT', 'CUIT')}, con domicilio en ${env('LEGAL_ADDRESS', 'DOMICILIO')}`;
+const EMAIL_PRIVACIDAD = env('LEGAL_EMAIL', 'EMAIL DE PRIVACIDAD');
+const REGISTRO = process.env.LEGAL_DB_REGISTRY?.trim() ? ` Base de datos inscripta en el Registro Nacional de Bases de Datos con el N.º ${process.env.LEGAL_DB_REGISTRY.trim()}.` : '';
+
 export type LegalDoc = { slug: string; title: string; intro?: string; sections: [string, string][] };
 
 export const TERMS_PATIENT: LegalDoc = { slug: 'terminos-paciente', title: 'Términos y Condiciones del Paciente', sections: [
@@ -16,11 +22,11 @@ export const TERMS_PATIENT: LegalDoc = { slug: 'terminos-paciente', title: 'Tér
   ['7. Pagos y facturas', 'El valor de la consulta lo fija el profesional. Podés pagarle directamente o, si lo tiene habilitado, con Mercado Pago: el pago lo procesa Mercado Pago bajo sus propias condiciones y el dinero entra en la cuenta del profesional. HI DOC! no recibe ni retiene ese dinero; registra el estado del pago en tu turno. Las devoluciones se piden al profesional: cancelar un turno no devuelve el importe automáticamente. Podés pedir factura al reservar; la emite el profesional por fuera de la plataforma (ARCA/AFIP) y la plataforma sólo registra que la solicitaste y si te la envió. HI DOC! no es responsable de su emisión.'],
   ['8. Opiniones', 'Podés opinar sólo sobre turnos que realmente tuviste. Las opiniones son anónimas de cara al público, no deben incluir datos personales ni de salud, y pueden ser moderadas.'],
   ['9. Responsabilidad', 'HI DOC! verifica la matrícula de los profesionales según el procedimiento descrito en la plataforma, pero no garantiza el resultado de ninguna atención. Hacemos esfuerzos razonables por mantener el servicio disponible y seguro, sin garantizar disponibilidad ininterrumpida.'],
-  ['10. Cambios y ley aplicable', 'Podemos actualizar estos términos; si el cambio es relevante deberás aceptarlo nuevamente. Se rigen por las leyes de la República Argentina; competencia de los tribunales ordinarios de [JURISDICCIÓN A DEFINIR].'],
+  ['10. Cambios y ley aplicable', 'Podemos actualizar estos términos; si el cambio es relevante deberás aceptarlo nuevamente. Se rigen por las leyes de la República Argentina; competencia de los tribunales ordinarios de la provincia de San Juan.'],
 ] };
 
 export const HEALTH_CONSENT: LegalDoc = { slug: 'consentimiento-datos-salud', title: 'Consentimiento para el tratamiento de datos de salud', sections: [
-  ['Responsable', 'El responsable del tratamiento de la base de datos es [RAZÓN SOCIAL / CUIT / DOMICILIO A COMPLETAR]. [N.º de inscripción en el Registro Nacional de Bases de Datos: A COMPLETAR].'],
+  ['Responsable', `El responsable del tratamiento de la base de datos es ${RESPONSABLE}.${REGISTRO}`],
   ['Finalidad', 'Gestionar tus turnos, permitir la atención del profesional que elijas, conservar tu historia clínica digital y enviarte avisos del servicio.'],
   ['Carácter facultativo y derechos', 'Brindar estos datos es voluntario, pero sin ellos no se puede prestar el servicio. Podés acceder, rectificar y suprimir tus datos y revocar este consentimiento (sin perjuicio de la conservación obligatoria de la historia clínica). La AGENCIA DE ACCESO A LA INFORMACIÓN PÚBLICA, órgano de control de la Ley 25.326, atiende denuncias y reclamos por incumplimientos.'],
   ['Cesiones', 'Tus datos de salud sólo se comparten con los profesionales que autorices el personal de secretaría que ese profesional habilite (datos de contacto, turnos y su motivo, y cobros; no la historia clínica) y con proveedores de infraestructura que actúan por cuenta de la plataforma bajo deber de confidencialidad. No se venden ni se usan para publicidad.'],
@@ -36,7 +42,7 @@ export const CONTRACT_DOCTOR: LegalDoc = { slug: 'contrato-profesional', title: 
   ['7. Planes y pagos', 'El plan Free y los planes pagos tienen los límites publicados. Las suscripciones se renuevan mensualmente, podés cancelar cuando quieras (el acceso continúa hasta el fin del período pagado). Los honorarios de tus pacientes no pasan por HI DOC!: si conectás tu cuenta de Mercado Pago, el dinero entra directamente en ella y sos responsable de las condiciones de ese servicio, de las devoluciones y de tus obligaciones fiscales. Si habilitás usuarios de secretaría, respondés por su uso y debés quitarles el acceso cuando dejen de trabajar con vos. Si cargás o importás datos de pacientes, declarás que te autorizaron.'],
   ['8. Facturación a pacientes', 'Si un paciente solicita factura al reservar, te corresponde emitirla por fuera de la plataforma (ARCA/AFIP) y marcarla como enviada. Sos responsable de tus obligaciones fiscales.'],
   ['9. Opiniones', 'No podés pedir, comprar ni manipular opiniones. Podés responder y denunciar las que consideres indebidas; la decisión de moderación es de HI DOC!.'],
-  ['10. Vigencia y ley aplicable', 'Rige mientras tu cuenta esté activa. Podemos actualizar el contrato; si el cambio es relevante deberás aceptarlo nuevamente. Ley argentina; tribunales de [JURISDICCIÓN A DEFINIR].'],
+  ['10. Vigencia y ley aplicable', 'Rige mientras tu cuenta esté activa. Podemos actualizar el contrato; si el cambio es relevante deberás aceptarlo nuevamente. Ley argentina; tribunales ordinarios de la provincia de San Juan.'],
 ] };
 
 export const DOCTOR_DECLARATIONS: [string, string][] = [
@@ -47,6 +53,7 @@ export const DOCTOR_DECLARATIONS: [string, string][] = [
 ];
 
 export const PRIVACY: LegalDoc = { slug: 'privacidad', title: 'Política de Privacidad y Conservación de datos', sections: [
+  ['Responsable', `${RESPONSABLE}. Contacto de privacidad: ${EMAIL_PRIVACIDAD}.${REGISTRO}`],
   ['Qué datos tratamos', 'Datos de cuenta e identificación (nombre, email, teléfono, DNI, fecha de nacimiento), cobertura médica (obra social o prepaga y número de afiliado), datos de turnos y de cobros, historia clínica y documentos que cargan los profesionales y pacientes, registros de auditoría de accesos y datos técnicos mínimos (IP, navegador) para seguridad.'],
   ['Quién carga y ve tus datos', 'Además de vos, el profesional o su secretaría pueden registrarte y cargar tus datos de contacto para darte turnos, aunque no tengas cuenta. La secretaría que el profesional habilite ve tus datos de contacto, tus turnos con su motivo y los cobros; no accede a tu historia clínica.'],
   ['Pagos con Mercado Pago', 'Si pagás una consulta con Mercado Pago, le enviamos el nombre del profesional, el importe y un código de referencia del turno; no le enviamos tu nombre, tu contacto ni datos de salud. Los datos que ingreses para pagar los trata Mercado Pago según su propia política de privacidad. De Mercado Pago guardamos el número de operación, el importe y el estado del pago.'],
@@ -54,7 +61,7 @@ export const PRIVACY: LegalDoc = { slug: 'privacidad', title: 'Política de Priv
   ['Con quién se comparten', 'Con los profesionales que autorices y su secretaría (con los límites indicados arriba), con los proveedores que hacen funcionar el servicio, y con autoridades cuando lo exija la ley o una orden judicial. No vendemos tus datos ni los usamos para publicidad.'],
   ['Seguridad', 'Contraseñas con hash, cifrado de notas clínicas a nivel de campo con rotación de claves, archivos en almacenamiento privado, accesos auditados, verificación en dos pasos, y copias de seguridad cifradas.'],
   ['Plazos de conservación', 'Historia clínica: mínimo 10 años (Ley 26.529); no se elimina por pedido de cuenta durante ese plazo, sólo se restringe su uso. Transcripciones de audio de IA: se eliminan al firmar la consulta. Registros de auditoría: se conservan para seguridad y para dar respuesta a reclamos. Mensajes de chat y señalización de videollamadas: se eliminan a los 30 días. Emails salientes: 180 días. Tokens y contadores técnicos: se eliminan al vencer. Cuenta sin actividad por 3 años: se anonimiza lo que no esté sujeto a conservación legal.'],
-  ['Tus derechos', 'Acceso, rectificación, actualización y supresión (Ley 25.326), y acceso a la historia clínica y copia (Ley 26.529). El acceso a tus datos es gratuito en intervalos no inferiores a seis meses, salvo que acredites un interés legítimo. La Agencia de Acceso a la Información Pública, órgano de control de la Ley 25.326, atiende denuncias y reclamos. Escribinos a [EMAIL DE PRIVACIDAD A COMPLETAR]; respondemos en los plazos legales (10 días corridos para acceso).'],
+  ['Tus derechos', `Acceso, rectificación, actualización y supresión (Ley 25.326), y acceso a la historia clínica y copia (Ley 26.529). El acceso a tus datos es gratuito en intervalos no inferiores a seis meses, salvo que acredites un interés legítimo. La Agencia de Acceso a la Información Pública, órgano de control de la Ley 25.326, atiende denuncias y reclamos. Escribinos a ${EMAIL_PRIVACIDAD}; respondemos en los plazos legales (10 días corridos para acceso).`],
   ['Transferencias internacionales', 'Si usás funciones que dependen de proveedores en el exterior (hosting, email, IA conectada por el profesional), tus datos pueden almacenarse fuera de Argentina con proveedores que ofrezcan niveles de protección adecuados o bajo cláusulas contractuales.'],
 ] };
 export const ALL_DOCS = [TERMS_PATIENT, HEALTH_CONSENT, CONTRACT_DOCTOR, PRIVACY];
