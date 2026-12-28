@@ -19,7 +19,8 @@ async function main() {
   for (const p of plans) await db.plan.upsert({ where: { code: p.code }, update: {}, create: p });
 
   if (process.env.SEED_DEMO !== '1') return console.log('Catálogos cargados (sin datos demo).');
-  const pass = await bcrypt.hash('Demo-HiDoc-2026', 10);
+  // En un sitio publicado la clave de las cuentas demo la elige quien despliega (DEMO_PASSWORD)
+  const pass = await bcrypt.hash(process.env.DEMO_PASSWORD || 'Demo-HiDoc-2026', 10);
   const mk = (email: string, role: 'ADMIN' | 'DOCTOR' | 'PATIENT', firstName: string, lastName: string) =>
     db.user.upsert({ where: { email }, update: {}, create: { email, role, firstName, lastName, passwordHash: pass, emailVerified: true } });
   await mk('admin@hidoc.demo', 'ADMIN', 'Admin', 'HI DOC');
@@ -61,6 +62,6 @@ async function main() {
     for (const type of need[u.role] ?? []) if (!(await db.consent.findFirst({ where: { userId: u.id, type, version: LEGAL_VERSION } })))
       await db.consent.create({ data: { userId: u.id, type, version: LEGAL_VERSION, granted: true } });
   }
-  console.log('Demo listo. Cuentas (clave Demo-HiDoc-2026): admin@hidoc.demo · paciente@hidoc.demo · lucia.fernandez@hidoc.demo');
+  console.log(`Demo listo. Cuentas (clave ${process.env.DEMO_PASSWORD ? 'de DEMO_PASSWORD' : 'Demo-HiDoc-2026'}): admin@hidoc.demo · paciente@hidoc.demo · lucia.fernandez@hidoc.demo`);
 }
 main().finally(() => db.$disconnect());
