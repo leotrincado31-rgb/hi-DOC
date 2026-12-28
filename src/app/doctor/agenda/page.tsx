@@ -1,18 +1,39 @@
 import { db } from '@/lib/db';
 import { currentDoctor } from '@/modules/clinical/access';
-import { PageTitle, fmtDateTime } from '@/components/Shell';
+import Link from 'next/link';
+import { PageTitle, fmtDateTime, fmtTime } from '@/components/Shell';
+import { dayKey, parseLocal } from '@/modules/agenda/slots';
+import { dayLabel } from '@/components/SlotForm';
+import { STATUS_BADGE } from './status';
 import { Form } from '@/components/ui';
-import { addAvailability, removeAvailability, addTimeBlock, removeTimeBlock, cancelAppointment } from '@/modules/agenda/actions';
+import { addAvailability, removeAvailability, addTimeBlock, removeTimeBlock } from '@/modules/agenda/actions';
 const DAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 const hm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
-export default async function Agenda() {
+export default async function Agenda({ searchParams }: { searchParams: Promise<{ dia?: string }> }) {
   const { doctor } = await currentDoctor();
+  const { dia } = await searchParams;
+  const today = dayKey(new Date());
+  const from = parseLocal(`${dia}T00:00`) ?? parseLocal(`${today}T00:00`)!;
+  const day = dayKey(from), shift = (n: number) => dayKey(new Date(from.getTime() + n * 86_400_000));
   const [rules, blocks, appts] = await Promise.all([
     db.availabilityRule.findMany({ where: { doctorId: doctor.id }, orderBy: [{ weekday: 'asc' }, { startMin: 'asc' }] }),
     db.timeBlock.findMany({ where: { doctorId: doctor.id, endsAt: { gt: new Date() } }, orderBy: { startsAt: 'asc' } }),
-    db.appointment.findMany({ where: { doctorId: doctor.id, startsAt: { gte: new Date() }, status: { in: ['SCHEDULED', 'CONFIRMED'] } }, orderBy: { startsAt: 'asc' }, take: 50, include: { patient: { include: { user: true } } } }),
+    db.appointment.findMany({ where: { doctorId: doctor.id, startsAt: { gte: from, lt: new Date(from.getTime() + 86_400_000) } }, orderBy: { startsAt: 'asc' }, include: { patient: { include: { user: true } } } }),
   ]);
+  const count = (...st: string[]) => appts.filter((a) => st.includes(a.status)).length;
+  const counters: [string, number][] = [['Pendientes', count('SCHEDULED', 'CONFIRMED')], ['En consulta', count('IN_PROGRESS')], ['Atendidos', count('COMPLETED')], ['Ausentes', count('NO_SHOW')], ['Cancelados', count('CANCELLED_BY_PATIENT', 'CANCELLED_BY_DOCTOR')]];
   return (<><PageTitle title="Agenda" sub={`Turnos de ${doctor.slotMinutes} minutos. Los pacientes reservan sólo en tus horarios libres, sin superposiciones.`} />
+    <div className="mb-3 flex flex-wrap items-center gap-2">
+      <Link href={`?dia=${shift(-1)}`} className="btn-ghost" aria-label="Día anterior">←</Link>
+      <form className="flex gap-2"><input type="date" name="dia" defaultValue={day} key={day} className="input" aria-label="Día" /><button className="btn-ghost">Ver</button></form>
+      <Link href={`?dia=${shift(1)}`} className="btn-ghost" aria-label="Día siguiente">→</Link>
+      {day !== today && <Link href="/doctor/agenda" className="btn-ghost">Hoy</Link>}
+      <Link href={`/doctor/agenda/nuevo?dia=${day}`} className="btn-primary ml-auto">+ Dar turno</Link></div>
+    <h2 className="mb-2 font-bold text-brand-900 first-letter:uppercase">{dayLabel(day)}</h2>
+    <p className="mb-3 flex flex-wrap gap-2 text-xs">{counters.map(([l, n]) => <span key={l} className="badge bg-slate-100 text-slate-600">{l}: <b>{n}</b></span>)}</p>
+    <div className="mb-8 space-y-2">{appts.map((a) => { const [label, cls] = STATUS_BADGE[a.status]; return <Link key={a.id} href={`/doctor/agenda/turno/${a.id}`} className="card flex flex-wrap items-center justify-between gap-2 hover:border-brand-500">
+      <div><b>{fmtTime(a.startsAt)} · {a.patient.user.firstName} {a.patient.user.lastName}</b><p className="text-xs text-slate-500">{a.type === 'VIRTUAL' ? 'Videoconsulta' : 'Presencial'}{a.reason ? ` · ${a.reason}` : ''}</p></div><span className={`badge ${cls}`}>{label}</span></Link>; })}
+      {appts.length === 0 && <p className="text-sm text-slate-500">No hay turnos este día.</p>}</div>
     <div className="grid gap-4 lg:grid-cols-2">
       <section className="card"><h2 className="mb-3 font-bold text-brand-900">Horarios de atención</h2>
         <ul className="mb-4 space-y-1 text-sm">{rules.map((r) => <li key={r.id} className="flex items-center justify-between rounded-lg bg-mist px-3 py-1.5"><span>{DAYS[r.weekday]} {hm(r.startMin)}–{hm(r.endMin)} · {r.type === 'VIRTUAL' ? 'Virtual' : 'Presencial'}</span>
@@ -28,8 +49,5 @@ export default async function Agenda() {
         <Form action={addTimeBlock} submit="Bloquear"><div className="grid grid-cols-2 gap-3">
           <div><label className="label">Desde</label><input type="datetime-local" name="from" className="input" required /></div>
           <div><label className="label">Hasta</label><input type="datetime-local" name="to" className="input" required /></div></div>
-          <input name="reason" placeholder="Motivo (vacaciones, descanso…)" className="input" /></Form></section></div>
-    <h2 className="mb-2 mt-8 font-bold text-brand-900">Próximos turnos</h2>
-    <div className="space-y-2">{appts.map((a) => <div key={a.id} className="card flex flex-wrap items-center justify-between gap-2"><div><b>{fmtDateTime(a.startsAt)} · {a.patient.user.firstName} {a.patient.user.lastName}</b><p className="text-xs text-slate-500">{a.type === 'VIRTUAL' ? 'Videoconsulta' : 'Presencial'} · {a.status}{a.reason ? ` · ${a.reason}` : ''}</p></div>
-      <div className="flex items-center gap-3">{a.type === 'VIRTUAL' && <a href={`/doctor/videoconsulta/${a.id}`} className="btn-accent">Sala virtual</a>}<form action={cancelAppointment}><input type="hidden" name="id" value={a.id} /><button className="text-sm font-semibold text-red-600">Cancelar turno</button></form></div></div>)}{appts.length === 0 && <p className="text-sm text-slate-500">Sin turnos próximos.</p>}</div></>);
+          <input name="reason" placeholder="Motivo (vacaciones, descanso…)" className="input" /></Form></section></div></>);
 }

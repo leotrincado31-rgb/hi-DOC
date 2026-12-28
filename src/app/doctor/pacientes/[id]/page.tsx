@@ -29,7 +29,7 @@ export default async function HC({ params, searchParams }: { params: Promise<{ i
   // Un médico ve sus propias consultas completas; las de otros colegas sólo como resumen (autorización por profesional)
   const age = p.birthDate ? Math.floor((Date.now() - p.birthDate.getTime()) / 31_557_600_000) : null;
   return (<><PageTitle title={`${p.user.lastName}, ${p.user.firstName}`} sub={[age != null && `${age} años`, p.sex, p.insuranceName].filter(Boolean).join(' · ') || 'Historia clínica'} />
-    <div className="mb-4 flex flex-wrap gap-2"><form action={startEncounter}><input type="hidden" name="patientId" value={id} /><button className="btn-primary">+ Nueva consulta</button></form><a href={`/api/hc/${id}`} className="btn-ghost">Exportar HC (PDF)</a>
+    <div className="mb-4 flex flex-wrap gap-2"><form action={startEncounter}><input type="hidden" name="patientId" value={id} /><button className="btn-primary">+ Nueva consulta</button></form><Link href={`/doctor/agenda/nuevo?paciente=${id}`} className="btn-ghost">Dar turno</Link>{p.createdByDoctorId === doctor.id && <Link href={`/doctor/pacientes/${id}/datos`} className="btn-ghost">Editar datos</Link>}<a href={`/api/hc/${id}`} className="btn-ghost">Exportar HC (PDF)</a>
       <form className="flex gap-2"><input name="dx" defaultValue={dx} placeholder="Filtrar por diagnóstico" className="input" /><button className="btn-ghost">Filtrar</button></form></div>
     <SummaryPanel patientId={id} enabled={lim.aiEnabled} engine={llm ? 'llm' : 'rules'} consented={consented} />
     <div className="grid gap-4 md:grid-cols-2">

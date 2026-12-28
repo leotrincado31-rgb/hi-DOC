@@ -297,6 +297,9 @@ model Patient {
   id          String @id @default(cuid())
   userId      String @unique
   user        User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Paciente cargado por un profesional: no tiene acceso propio y el email es sólo para avisos (nunca para iniciar sesión)
+  createdByDoctorId String?
+  contactEmail      String?
   documentNumber String?
   birthDate   DateTime?
   sex         String?

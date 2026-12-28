@@ -1,12 +1,15 @@
 'use server';
 import { z } from 'zod';
+import { redirect } from 'next/navigation';
+import { currentDoctor } from '@/modules/clinical/access';
+import { bookForPatient, rescheduleForDoctor } from './service';
 import { revalidatePath } from 'next/cache';
 import { Prisma } from '@prisma/client';
 import { db } from '@/lib/db';
 import { requireRole } from '@/lib/session';
 import { encryptField } from '@/lib/crypto';
 import { audit } from '@/lib/audit';
-import { getAvailableSlots } from './slots';
+import { getAvailableSlots, parseLocal } from './slots';
 import { randomUUID } from 'node:crypto';
 import { notifyAppointment } from './notify';
 
@@ -71,16 +74,17 @@ export async function cancelAppointment(fd: FormData) {
   await db.appointment.update({ where: { id }, data: { status: byPatient ? 'CANCELLED_BY_PATIENT' : 'CANCELLED_BY_DOCTOR' } });
   await audit(s.uid, 'APPT_CANCEL', 'Appointment', id);
   await notifyAppointment(id, 'APPT_CANCEL').catch(() => {});
-  revalidatePath('/paciente/turnos'); revalidatePath('/doctor/agenda');
+  revalidatePath('/paciente/turnos'); revalidatePath('/doctor/agenda', 'layout'); revalidatePath('/doctor');
 }
 
 export async function setAppointmentStatus(fd: FormData) {
   const s = await requireRole('DOCTOR');
   const id = String(fd.get('id')); const status = z.enum(['CONFIRMED', 'NO_SHOW', 'COMPLETED']).parse(fd.get('status'));
   const a = await db.appointment.findUnique({ where: { id }, include: { doctor: true } });
-  if (!a || a.doctor.userId !== s.uid) return;
+  if (!a || a.doctor.userId !== s.uid || !['SCHEDULED', 'CONFIRMED', 'IN_PROGRESS'].includes(a.status)) return;
   await db.appointment.update({ where: { id }, data: { status, ...(status === 'COMPLETED' ? { reviewToken: randomUUID() } : {}) } });
-  revalidatePath('/doctor/agenda'); revalidatePath('/doctor');
+  await audit(s.uid, 'APPT_STATUS', 'Appointment', id, { status });
+  revalidatePath('/doctor/agenda', 'layout'); revalidatePath('/doctor');
 }
 
 const rule = z.object({ weekday: z.coerce.number().int().min(0).max(6), start: z.string().regex(/^\d{2}:\d{2}$/), end: z.string().regex(/^\d{2}:\d{2}$/), type: z.enum(['IN_PERSON', 'VIRTUAL']) });
@@ -107,10 +111,11 @@ export async function removeAvailability(fd: FormData) {
 }
 export async function addTimeBlock(_: ActionState, fd: FormData): Promise<ActionState> {
   const s = await requireRole('DOCTOR');
-  const p = z.object({ from: z.coerce.date(), to: z.coerce.date(), reason: z.string().max(100).optional() }).safeParse(Object.fromEntries(fd));
-  if (!p.success || p.data.to <= p.data.from) return { error: 'Rango de fechas inválido' };
+  const p = z.object({ from: z.string(), to: z.string(), reason: z.string().max(100).optional() }).safeParse(Object.fromEntries(fd));
+  const from = p.success ? parseLocal(p.data.from) : null, to = p.success ? parseLocal(p.data.to) : null;
+  if (!p.success || !from || !to || to <= from) return { error: 'Rango de fechas inválido' };
   const doc = await db.doctor.findUniqueOrThrow({ where: { userId: s.uid } });
-  await db.timeBlock.create({ data: { doctorId: doc.id, startsAt: p.data.from, endsAt: p.data.to, reason: p.data.reason } });
+  await db.timeBlock.create({ data: { doctorId: doc.id, startsAt: from, endsAt: to, reason: p.data.reason } });
   revalidatePath('/doctor/agenda');
   return { ok: 'Bloqueo creado' };
 }
@@ -119,4 +124,27 @@ export async function removeTimeBlock(fd: FormData) {
   const doc = await db.doctor.findUniqueOrThrow({ where: { userId: s.uid } });
   await db.timeBlock.deleteMany({ where: { id: String(fd.get('id')), doctorId: doc.id } });
   revalidatePath('/doctor/agenda');
+}
+
+/** Turno dado a mano por el profesional. */
+export async function doctorBook(_: ActionState, fd: FormData): Promise<ActionState> {
+  const { session, doctor } = await currentDoctor();
+  const startsAt = new Date(String(fd.get('startsAt') ?? ''));
+  if (Number.isNaN(startsAt.getTime())) return { error: 'Elegí un horario.' };
+  const reason = String(fd.get('reason') ?? '').trim().slice(0, 300) || undefined;
+  const r = await bookForPatient({ uid: session.uid, doctorId: doctor.id }, String(fd.get('patientId') ?? ''), startsAt, { via: 'manual', reason });
+  if (!r.ok) return { error: r.error };
+  revalidatePath('/doctor/agenda', 'layout'); revalidatePath('/doctor');
+  redirect(`/doctor/agenda/turno/${r.appointmentId}`);
+}
+
+export async function doctorReschedule(_: ActionState, fd: FormData): Promise<ActionState> {
+  const { session, doctor } = await currentDoctor();
+  const startsAt = new Date(String(fd.get('startsAt') ?? ''));
+  if (Number.isNaN(startsAt.getTime())) return { error: 'Elegí un horario.' };
+  const id = String(fd.get('id') ?? '');
+  const r = await rescheduleForDoctor({ uid: session.uid, doctorId: doctor.id }, id, startsAt, 'manual');
+  if (!r.ok) return { error: r.error };
+  revalidatePath('/doctor/agenda', 'layout'); revalidatePath('/doctor');
+  return { ok: 'Turno reprogramado.' };
 }

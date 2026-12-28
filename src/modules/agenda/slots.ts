@@ -12,6 +12,15 @@ export const localParts = (date: Date) => {
   const l = new Date(date.getTime() + TZ_OFFSET_MIN * 60_000);
   return { y: l.getUTCFullYear(), m: l.getUTCMonth(), d: l.getUTCDate(), wd: l.getUTCDay(), min: l.getUTCHours() * 60 + l.getUTCMinutes() };
 };
+/** Valor de un <input type="datetime-local">, interpretado en la hora del consultorio y no en la del servidor. */
+export function parseLocal(v: string): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(v);
+  if (!m) return null;
+  const [y, mo, d, h, mi] = m.slice(1).map(Number);
+  const out = toUtc(y, mo - 1, d, h * 60 + mi); const p = localParts(out);
+  return p.y === y && p.m === mo - 1 && p.d === d && p.min === h * 60 + mi ? out : null;
+}
+export const dayKey = (date: Date) => { const p = localParts(date); return `${p.y}-${String(p.m + 1).padStart(2, '0')}-${String(p.d).padStart(2, '0')}`; };
 const ACTIVE = ['SCHEDULED', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED'] as const;
 
 export type Slot = { startsAt: Date; endsAt: Date; type: AppointmentType };

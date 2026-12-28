@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { db } from '@/lib/db';
 import { audit } from '@/lib/audit';
 import { queueEmail } from '@/lib/mail';
+import { patientEmail } from '@/modules/patients/contact';
 import { canAccessPatient } from '@/modules/clinical/access';
 import { deidentify } from '@/modules/ai/deidentify';
 import type { LLMProvider } from '@/modules/ai/provider';
@@ -161,15 +162,21 @@ export async function handle(a: Actor, input: { text?: string; pending?: Pending
 
 /** Ejecuta una acción YA confirmada por el profesional. */
 export async function execute(a: Actor, x: Action): Promise<{ ok: boolean; reply: string }> {
-  const mail = process.env.RESEND_API_KEY ? 'Le avisamos al paciente por email.' : 'El envío de emails no está configurado: avisale vos al paciente.';
+  const mailFor = async (patientId?: string) => {
+    const p = patientId ? await db.patient.findUnique({ where: { id: patientId }, include: { user: true } }) : null;
+    if (p && !patientEmail(p)) return 'El paciente no tiene email cargado: avisale vos.';
+    return process.env.RESEND_API_KEY ? 'Le avisamos al paciente por email.' : 'El envío de emails no está configurado: avisale vos al paciente.';
+  };
   if (x.type === 'message') {
     if (!(await canAccessPatient(a.doctorId, x.patientId))) return { ok: false, reply: 'Ese paciente no te autorizó o revocó el acceso.' };
     const p = await db.patient.findUniqueOrThrow({ where: { id: x.patientId }, include: { user: true } });
-    const m = await queueEmail('DR_MESSAGE', randomUUID(), p.user.email, `Mensaje de ${a.doctorName}`, `Hola ${p.user.firstName}, ${a.doctorName} te envió este mensaje:\n\n${x.text}\n\nNo respondas este email. Si necesitás cambiar tu turno, entrá a "Mis turnos".\n\nHI DOC!`);
+    const to = patientEmail(p);
+    if (!to) return { ok: false, reply: 'Ese paciente no tiene email cargado.' };
+    const m = await queueEmail('DR_MESSAGE', randomUUID(), to, `Mensaje de ${a.doctorName}`, `Hola ${p.user.firstName}, ${a.doctorName} te envió este mensaje:\n\n${x.text}\n\nNo respondas este email. Si necesitás cambiar tu turno, ${p.createdByDoctorId ? 'comunicate con el consultorio' : 'entrá a "Mis turnos"'}.\n\nHI DOC!`);
     await audit(a.uid, 'PATIENT_MESSAGE', 'Patient', x.patientId, { status: m.status });
     return m.status === 'SENT' ? { ok: true, reply: 'Mensaje enviado.' } : { ok: false, reply: m.status === 'NOT_CONFIGURED' ? 'El mensaje NO se envió: falta configurar el servicio de email (RESEND_API_KEY).' : 'El mensaje no se pudo enviar. Probá de nuevo más tarde.' };
   }
   const r = x.type === 'book' ? await bookForPatient(a, x.patientId, new Date(x.startsAt)) : x.type === 'reschedule' ? await rescheduleForDoctor(a, x.appointmentId, new Date(x.startsAt)) : await cancelForDoctor(a, x.appointmentId);
   if (!r.ok) return { ok: false, reply: r.error };
-  return { ok: true, reply: `${{ book: 'Turno agendado.', reschedule: 'Turno reprogramado.', cancel: 'Turno cancelado.' }[x.type]} ${mail}` };
+  return { ok: true, reply: `${{ book: 'Turno agendado.', reschedule: 'Turno reprogramado.', cancel: 'Turno cancelado.' }[x.type]} ${await mailFor(x.type === 'book' ? x.patientId : (await db.appointment.findUnique({ where: { id: r.appointmentId }, select: { patientId: true } }))?.patientId)}` };
 }
