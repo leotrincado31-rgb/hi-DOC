@@ -19,7 +19,7 @@ Cuando diga `Ready`, abrí **http://localhost:3000**. Se cargan datos **de demos
 Para probar de cero: `docker compose down -v` borra todo. Es sólo para pruebas locales (claves de ejemplo, pagos simulados, sin email real).
 
 ## B) Online, para que prueben tus colegas (≈30 min, con costo del hosting)
-Elegí un proveedor con Docker + PostgreSQL. El repo trae un **blueprint para Render** (`render.yaml`):
+Elegí un proveedor con Docker + PostgreSQL. El repo trae un **blueprint para Render** de pago (`render-produccion.yaml`; escribilo en «Blueprint Path»). El `render.yaml` es un sitio gratuito sólo para datos ficticios.
 1. Creá cuenta en Render → *New → Blueprint* → conectá el repo `hi-DOC` (rama `claude/practical-noether-3w5s9k` o la que uses).
 2. Completá las variables que pide:
    - `FIELD_ENCRYPTION_KEYS` = `2026a:` + salida de `openssl rand -hex 32`. **Guardá una copia en un lugar seguro: si se pierde, las historias clínicas cifradas no se pueden recuperar.**
