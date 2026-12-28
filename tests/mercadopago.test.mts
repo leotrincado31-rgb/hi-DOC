@@ -22,6 +22,7 @@ globalThis.fetch = (async (u: any, init: any) => {
 }) as typeof fetch;
 
 const tag = `mp${Date.now()}`; const users: string[] = [];
+const PAY = String(Date.now()) + '5'; // número de pago único por corrida, como los reales
 async function make(n: string, role: 'DOCTOR' | 'PATIENT') {
   const u = await db.user.create({ data: { email: `${tag}-${n}@test.local`, passwordHash: '!', role, firstName: 'Nombre', lastName: `${tag}${n}`,
     ...(role === 'DOCTOR' ? { doctor: { create: { slug: `${tag}-${n}`, licenseNumber: '1', licenseJurisdiction: 'SJ', consultationFee: 1000 } } } : { patient: { create: {} } }) }, include: { doctor: true, patient: true } });
@@ -29,6 +30,7 @@ async function make(n: string, role: 'DOCTOR' | 'PATIENT') {
 }
 after(async () => {
   const ids = (await db.doctor.findMany({ where: { userId: { in: users } }, select: { id: true } })).map((d) => d.id);
+  await db.mpPayment.deleteMany({ where: { id: `mp:${PAY}` } });
   await db.collection.deleteMany({ where: { appointment: { doctorId: { in: ids } } } });
   await db.appointment.deleteMany({ where: { doctorId: { in: ids } } });
   await db.auditLog.deleteMany({ where: { OR: [{ userId: { in: users } }, { entityId: { in: ids } }] } });
@@ -54,7 +56,7 @@ test('mercado pago: el cobro sólo sale de lo que confirma la API', async () => 
   assert.doesNotMatch(JSON.stringify(sent), new RegExp(`motivo privado|${pa.lastName}|@test`), 'no viajan datos del paciente');
   const ref = sent[0].external_reference; const total = () => db.collection.findMany({ where: { appointmentId: appt.id, voidedAt: null } });
 
-  const pay = (id: number, x: object) => payments.set(String(id), { id, status: 'approved', external_reference: ref, transaction_amount: 1000, currency_id: 'ARS', collector_id: 111, ...x });
+  const pay = (id: number | string, x: object) => payments.set(String(id), { id: String(id), status: 'approved', external_reference: ref, transaction_amount: 1000, currency_id: 'ARS', collector_id: 111, ...x });
   pay(1, { status: 'pending' }); assert.equal(await syncPayment(doctorId, '1'), 'pending');
   pay(2, { external_reference: 'otra-cosa' }); assert.equal(await syncPayment(doctorId, '2'), 'ignored');
   pay(3, { currency_id: 'USD' }); assert.equal(await syncPayment(doctorId, '3'), 'ignored');
@@ -62,16 +64,16 @@ test('mercado pago: el cobro sólo sale de lo que confirma la API', async () => 
   assert.equal(await syncPayment(doctorId, '99'), 'ignored');
   assert.equal((await total()).length, 0);
 
-  pay(5, {});
-  await Promise.all([syncPayment(doctorId, '5'), syncPayment(doctorId, '5'), syncAppointment(doctorId, appt.id)]);
+  pay(PAY, {});
+  await Promise.all([syncPayment(doctorId, PAY), syncPayment(doctorId, PAY), syncAppointment(doctorId, appt.id)]);
   let list = await total(); assert.equal(list.length, 1, 'un pago se registra una sola vez'); assert.equal(list[0].method, 'MERCADOPAGO');
   assert.equal((await db.appointment.findUniqueOrThrow({ where: { id: appt.id } })).fee, 1000);
   assert.ok(!(await paymentLink(d.id, { id: appt.id, doctorId })).ok, 'ya pagado');
   assert.ok(!(await voidCollection({ uid: d.id, doctorId }, list[0].id, 'a mano')).ok, 'no se anula a mano');
   assert.ok(!(await collect({ uid: d.id, doctorId }, appt.id, { amount: 1, method: 'MERCADOPAGO' })).ok, 'no se carga a mano');
 
-  pay(5, { transaction_amount_refunded: 400 }); await syncPayment(doctorId, '5');
+  pay(PAY, { transaction_amount_refunded: 400 }); await syncPayment(doctorId, PAY);
   assert.equal((await total())[0].amount, 600);
-  pay(5, { status: 'refunded' }); assert.equal(await syncPayment(doctorId, '5'), 'voided');
+  pay(PAY, { status: 'refunded' }); assert.equal(await syncPayment(doctorId, PAY), 'voided');
   assert.equal((await total()).length, 0);
 });
