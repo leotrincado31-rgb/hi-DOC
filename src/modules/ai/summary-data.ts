@@ -1,5 +1,6 @@
 import { db } from '@/lib/db';
 import { decryptField } from '@/lib/crypto';
+import { dxText } from '@/modules/clinical/diagnoses';
 import { DOC_LABEL } from '@/modules/documents/pdf';
 import type { SummaryInput, SummaryPeriod, SummaryRecord } from './summary';
 
@@ -20,7 +21,7 @@ export async function loadSummaryInput(doctorId: string, patientId: string, peri
   ]);
   const records: SummaryRecord[] = [
     ...encs.map((e): SummaryRecord => { const mine = e.doctorId === doctorId; const d = (v: string | null) => (mine && v ? decryptField(v) : undefined);
-      return { date: e.startedAt, kind: 'ENCOUNTER', mine, diagnoses: e.diagnoses.map((x) => x.label), reason: d(e.reasonEnc), presentIllness: d(e.presentIllnessEnc), history: d(e.historyEnc), exam: d(e.examEnc), impression: d(e.impressionEnc), plan: d(e.planEnc) }; }),
+      return { date: e.startedAt, kind: 'ENCOUNTER', mine, diagnoses: e.diagnoses.map(dxText), reason: d(e.reasonEnc), presentIllness: d(e.presentIllnessEnc), history: d(e.historyEnc), exam: d(e.examEnc), impression: d(e.impressionEnc), plan: d(e.planEnc) }; }),
     ...docs.map((m): SummaryRecord => ({ date: m.takenAt ?? m.createdAt, kind: 'DOCUMENT', mine: true, diagnoses: [], title: m.title, category: m.category })),
     ...gen.map((g): SummaryRecord => ({ date: g.issuedAt, kind: 'DOCUMENT', mine: true, diagnoses: [], title: DOC_LABEL[g.type], category: g.type })),
   ];

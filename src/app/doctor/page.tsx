@@ -9,7 +9,7 @@ import { startEncounter } from '@/modules/clinical/actions';
 
 const ST: Record<string, [string, string]> = {
   SCHEDULED: ['Pendiente', 'bg-slate-100 text-slate-600'], CONFIRMED: ['Confirmado', 'bg-brand-50 text-brand-600'],
-  IN_PROGRESS: ['En curso', 'bg-brand-900 text-white'], COMPLETED: ['Atendido', 'bg-teal-500/10 text-teal-700'], NO_SHOW: ['Ausente', 'bg-red-50 text-red-700'],
+  IN_PROGRESS: ['En consulta', 'bg-brand-900 text-white'], COMPLETED: ['Atendido', 'bg-teal-500/10 text-teal-700'], NO_SHOW: ['Ausente', 'bg-red-50 text-red-700'],
 };
 const sparkPath = (v: number[]) => { const max = Math.max(...v, 1); return v.map((n, i) => `${i ? 'L' : 'M'}${(i / (v.length - 1)) * 120} ${30 - (n / max) * 26}`).join(' '); };
 

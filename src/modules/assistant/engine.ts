@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { db } from '@/lib/db';
 import { audit } from '@/lib/audit';
 import { queueEmail } from '@/lib/mail';
+import { dxText } from '@/modules/clinical/diagnoses';
 import { patientEmail } from '@/modules/patients/contact';
 import { canAccessPatient } from '@/modules/clinical/access';
 import { deidentify } from '@/modules/ai/deidentify';
@@ -123,7 +124,7 @@ export async function handle(a: Actor, input: { text?: string; pending?: Pending
     const e = await db.encounter.findFirst({ where: { patientId: p.id, doctorId: a.doctorId, status: 'SIGNED' }, orderBy: { startedAt: 'desc' }, include: { diagnoses: true } });
     await audit(a.uid, 'HC_READ', 'Patient', p.id, { via: 'assistant' });
     return { reply: e ? `Tu última consulta firmada con ${full(p)} fue el ${fDay(e.startedAt)} de ${localParts(e.startedAt).y}.` : `No tenés consultas firmadas con ${full(p)}.`,
-      items: [{ title: `Abrir historia clínica de ${full(p)}`, sub: e?.diagnoses.length ? `Diagnósticos: ${e.diagnoses.map((d) => d.label).join(', ')}` : undefined, href: `/doctor/pacientes/${p.id}` }] };
+      items: [{ title: `Abrir historia clínica de ${full(p)}`, sub: e?.diagnoses.length ? `Diagnósticos: ${e.diagnoses.map(dxText).join(', ')}` : undefined, href: `/doctor/pacientes/${p.id}` }] };
   }
   if (q.kind === 'message') {
     if (!q.text) return { reply: `¿Qué mensaje le envío a ${full(p)}?`, pending: q };

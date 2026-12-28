@@ -424,6 +424,8 @@ model Encounter {
   examEnc          String?
   impressionEnc    String?
   planEnc          String?
+  vitalsEnc        String?
+  rev              Int     @default(0) // sube en cada guardado (evita que una pantalla vieja pise texto nuevo)
   createdByAi      Boolean @default(false)
   startedAt     DateTime @default(now())
   signedAt      DateTime?

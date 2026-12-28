@@ -5,6 +5,8 @@ import { audit } from '@/lib/audit';
 import { decryptField } from '@/lib/crypto';
 import { canAccessPatient } from '@/modules/clinical/access';
 import { renderPdf } from '@/modules/documents/pdf';
+import { dxText } from '@/modules/clinical/diagnoses';
+import { formatVitals } from '@/modules/clinical/vitals';
 
 /** Exporta la HC a PDF. Paciente: todas sus consultas firmadas. Médico: sólo las propias (con autorización vigente). */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -23,8 +25,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const sections: [string, string][] = [['ALERGIAS', patient.allergies.map((a) => a.substance).join(', ') || 'Sin alergias registradas'], ['MEDICACIÓN HABITUAL', patient.medications.filter((m) => m.active).map((m) => `${m.name} ${m.dose ?? ''}`).join(', ') || 'Sin medicación registrada']];
   for (const e of encs) {
     const body = [['Motivo', e.reasonEnc], ['Enfermedad actual', e.presentIllnessEnc], ['Antecedentes', e.historyEnc], ['Examen físico', e.examEnc], ['Impresión', e.impressionEnc], ['Plan', e.planEnc]]
-      .map(([l, v]) => v ? `${l}: ${decryptField(v)}` : '').filter(Boolean).join('\n');
-    sections.push([`CONSULTA ${fmt(e.startedAt)} — Dr/a. ${e.doctor.user.lastName}${e.diagnoses.length ? ' — Dx: ' + e.diagnoses.map((d) => d.label).join('; ') : ''}`, body]);
+      .map(([l, v]) => v ? `${l}: ${decryptField(v)}` : '').concat(e.vitalsEnc ? `Signos vitales: ${formatVitals(JSON.parse(decryptField(e.vitalsEnc)))}` : '').filter(Boolean).join('\n');
+    sections.push([`CONSULTA ${fmt(e.startedAt)} — Dr/a. ${e.doctor.user.lastName}${e.diagnoses.length ? ' — Dx: ' + e.diagnoses.map(dxText).join('; ') : ''}`, body]);
   }
   const bytes = await renderPdf({ title: 'Historia clínica', doctorName, license, patientName: `${patient.user.firstName} ${patient.user.lastName}`, patientDoc: patient.documentNumber, issuedAt: new Date(), sections,
     footerNote: 'Exportación de historia clínica. Documento confidencial (Ley 26.529). Envío seguro por email: no disponible aún.' });

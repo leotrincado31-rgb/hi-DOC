@@ -5,56 +5,29 @@ import { revalidatePath } from 'next/cache';
 import { db } from '@/lib/db';
 import { requireRole } from '@/lib/session';
 import { audit } from '@/lib/audit';
-import { encryptField } from '@/lib/crypto';
 import { storage, ALLOWED_MIME, MAX_UPLOAD_BYTES } from '@/lib/storage';
 import { canAccessPatient, currentDoctor } from './access';
+import { openEncounter, persistEncounter, type EncounterInput, type SaveResult } from './encounter';
 import { hasSummaryConsent, setSummaryConsent } from '@/modules/ai/summary-data';
 import { limitsFor } from '@/modules/billing/limits';
 import type { ActionState } from '@/modules/agenda/actions';
 
-const enc = z.object({
-  encounterId: z.string(), usedAi: z.string().optional(),
-  reason: z.string().max(2000).default(''), presentIllness: z.string().max(8000).default(''), history: z.string().max(8000).default(''),
-  exam: z.string().max(8000).default(''), impression: z.string().max(4000).default(''), plan: z.string().max(8000).default(''),
-  diagnoses: z.string().max(1000).default(''),
-});
-
 /** Crea la consulta como BORRADOR (necesario para que HI DOC! AI y los documentos se asocien a ella) y abre el editor. */
 export async function startEncounter(fd: FormData) {
   const { session, doctor } = await currentDoctor();
-  const patientId = String(fd.get('patientId')); const appointmentId = String(fd.get('appointmentId') ?? '') || null;
-  if (!(await canAccessPatient(doctor.id, patientId))) redirect('/doctor/pacientes');
-  const open = await db.encounter.findFirst({ where: { doctorId: doctor.id, patientId, status: 'DRAFT', ...(appointmentId ? { appointmentId } : {}) }, orderBy: { startedAt: 'desc' } });
-  const e = open ?? await db.encounter.create({ data: { patientId, doctorId: doctor.id, appointmentId } });
-  await audit(session.uid, open ? 'HC_RESUME' : 'HC_START', 'Encounter', e.id);
-  redirect(`/doctor/pacientes/${patientId}/consulta/${e.id}`);
+  const patientId = String(fd.get('patientId'));
+  const id = await openEncounter({ uid: session.uid, doctorId: doctor.id }, patientId, String(fd.get('appointmentId') ?? '') || null);
+  if (!id) redirect('/doctor/pacientes');
+  redirect(`/doctor/pacientes/${patientId}/consulta/${id}`);
 }
 
-export async function saveEncounter(_: ActionState, fd: FormData): Promise<ActionState> {
+/** `auto`: guardado automático (no refresca la pantalla). `leave`: último guardado al salir de ella. */
+export async function saveEncounter(input: EncounterInput, intent: 'auto' | 'leave' | 'draft' | 'sign'): Promise<SaveResult> {
   const { session, doctor } = await currentDoctor();
-  const p = enc.safeParse(Object.fromEntries(fd));
-  if (!p.success) return { error: 'Datos inválidos' };
-  const cur = await db.encounter.findUnique({ where: { id: p.data.encounterId } });
-  if (!cur || cur.doctorId !== doctor.id) return { error: 'Consulta no encontrada' };
-  if (cur.status === 'SIGNED') return { error: 'La consulta ya fue firmada y no puede modificarse.' };
-  if (!(await canAccessPatient(doctor.id, cur.patientId))) return { error: 'No tenés autorización de este paciente para acceder a su historia clínica.' };
-  const sign = fd.get('intent') === 'sign';
-  if (sign && !p.data.reason.trim()) return { error: 'El motivo de consulta es obligatorio para firmar.' };
-  await db.$transaction([
-    db.diagnosis.deleteMany({ where: { encounterId: cur.id } }),
-    db.encounter.update({ where: { id: cur.id }, data: {
-      reasonEnc: encryptField(p.data.reason), presentIllnessEnc: encryptField(p.data.presentIllness), historyEnc: encryptField(p.data.history),
-      examEnc: encryptField(p.data.exam), impressionEnc: encryptField(p.data.impression), planEnc: encryptField(p.data.plan),
-      status: sign ? 'SIGNED' : 'DRAFT', signedAt: sign ? new Date() : null, createdByAi: p.data.usedAi === '1' || cur.createdByAi,
-      diagnoses: { create: p.data.diagnoses.split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 20).map((label) => ({ label })) } } }),
-    // Minimización de datos: al firmar se elimina la transcripción de trabajo de la IA
-    ...(sign ? [db.aiSession.updateMany({ where: { encounterId: cur.id }, data: { transcriptEnc: null, endedAt: new Date() } })] : []),
-  ]);
-  if (cur.appointmentId && sign) await db.appointment.updateMany({ where: { id: cur.appointmentId, doctorId: doctor.id }, data: { status: 'COMPLETED' } });
-  await audit(session.uid, sign ? 'HC_SIGN' : 'HC_WRITE', 'Encounter', cur.id);
-  revalidatePath(`/doctor/pacientes/${cur.patientId}`);
-  if (sign) redirect(`/doctor/pacientes/${cur.patientId}`);
-  return { ok: 'Borrador guardado' };
+  const r = await persistEncounter({ uid: session.uid, doctorId: doctor.id }, input, intent === 'leave' ? 'auto' : intent);
+  // Fuera del guardado automático se descarta la copia en caché para que «atrás» no muestre texto viejo
+  if (r.ok && intent !== 'auto') { revalidatePath('/doctor', 'layout'); }
+  return r;
 }
 
 export async function uploadDocument(_: ActionState, fd: FormData): Promise<ActionState> {

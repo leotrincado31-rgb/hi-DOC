@@ -33,6 +33,7 @@ export default async function Turno({ params, searchParams }: { params: Promise<
           {access && (open || a.status === 'IN_PROGRESS') && (a.type === 'VIRTUAL' ? <Link className="btn-accent" href={`/doctor/videoconsulta/${a.id}`}>Entrar a la sala</Link>
             : <form action={startEncounter}><input type="hidden" name="patientId" value={a.patientId} /><input type="hidden" name="appointmentId" value={a.id} /><button className="btn-primary">Iniciar consulta</button></form>)}
           {a.status === 'SCHEDULED' && status('CONFIRMED', 'Confirmar')}
+          {a.status === 'IN_PROGRESS' && status('COMPLETED', 'Marcar atendido')}
           {open && !future && status('NO_SHOW', 'Marcar ausente')}
           {open && <ConfirmButton action={cancelAppointment} id={a.id} message={`¿Cancelar el turno de ${name}?`}>Cancelar turno</ConfirmButton>}
         </div>
