@@ -1,10 +1,10 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { buildDraft, type Draft } from '@/modules/ai/draft';
 import { SECTION_LABEL, SECTIONS, type Extracted, type Reference } from '@/modules/ai/types';
 
 type Sug = { id: string; kind: string; content: string; rationale: string | null; evidenceLevel: string | null; sourceRef: string | null; status: string };
-export type AiInit = { enabled: boolean; engineLabel: string; active: boolean; audioConsent: boolean; transcript: string; suggestions: Sug[] };
+export type AiInit = { enabled: boolean; engineLabel: string; active: boolean; audioConsent: boolean; transcript: string; suggestions: Sug[]; autoAnalyze?: boolean };
 type Analysis = { engine: string; engineId: 'rules' | 'llm'; extracted: Extracted; references: Reference[]; safetyAlerts: string[]; answer?: string; limitations: string };
 
 const KIND: Record<string, [string, string]> = {
@@ -34,7 +34,17 @@ export function AiPanel({ encounterId, init, onApply }: { encounterId: string; i
     return r;
   };
   const guard = async (fn: () => Promise<void>) => { setBusy(true); setErr(null); try { await fn(); } catch (e) { setErr(e instanceof Error ? e.message : 'Error'); } finally { setBusy(false); } };
-  const saveText = (t: string) => call('transcript', { text: t }).catch(() => {});
+  const saved = useRef(init.transcript); // no reenviar lo que no cambió: otra pestaña o la videollamada pueden haberlo actualizado
+  const saveText = async (t: string) => { if (t === saved.current) return; await call('transcript', { text: t }).then(() => { saved.current = t; }).catch(() => {}); };
+
+  const analyze = (question?: string) => guard(async () => {
+    await saveText(textRef.current);
+    const r = await (await call('analyze', { question })).json(); setAn(r); setSugs(r.suggestions); setEngine(r.engine); if (question) setAsking('');
+  });
+  // Al volver de una videoconsulta transcripta se analiza una vez; el borrador sigue necesitando que el médico lo agregue y firme
+  const auto = useRef(false);
+  useEffect(() => { if (init.autoAnalyze && !auto.current) { auto.current = true; void analyze(); } // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   if (!init.enabled) return (
     <aside className="card h-fit border-dashed"><p className="badge bg-slate-100 text-slate-600">HI DOC! AI</p><h3 className="mt-2 font-bold text-brand-900">Copiloto clínico · Premium</h3>
@@ -43,10 +53,6 @@ export function AiPanel({ encounterId, init, onApply }: { encounterId: string; i
 
   const activate = () => guard(async () => { const r = await (await call('activate', { patientConsent: true, audioConsent: c2 })).json(); setEngine(r.engine); setAudio(c2); setActive(true); setConfirming(false); });
   const deactivate = () => guard(async () => { stopRec(); await call('deactivate', {}); setActive(false); });
-  const analyze = (question?: string) => guard(async () => {
-    await saveText(textRef.current);
-    const r = await (await call('analyze', { question })).json(); setAn(r); setSugs(r.suggestions); setEngine(r.engine); if (question) setAsking('');
-  });
   const decide = async (id: string, status: string) => { setSugs((l) => l.map((s) => (s.id === id ? { ...s, status } : s))); await call('suggestion', { id, status }).catch(() => {}); };
 
   // Audio: segmentos independientes de 8 s (cada uno decodificable). Se envían al servidor y NO se almacenan.
@@ -115,10 +121,10 @@ export function AiPanel({ encounterId, init, onApply }: { encounterId: string; i
                 <button className="text-slate-500" onClick={() => decide(s.id, 'REJECTED')}>Rechazar</button></div></li>))}</ul>
           {list.length > LIMIT && <button className="mt-2 text-xs font-semibold text-brand-600" onClick={() => setOpen((o) => ({ ...o, [k]: !o[k] }))}>{open[k] ? 'Ver menos' : `Ver ${list.length - LIMIT} más`}</button>}</div>))}
 
-      {ex && <details className="card p-3 text-sm"><summary className="cursor-pointer font-semibold text-brand-900">Datos identificados en la consulta</summary>
+      {ex && <details className="card p-3 text-sm" open={init.autoAnalyze}><summary className="cursor-pointer font-semibold text-brand-900">Datos identificados en la consulta</summary>
         <div className="mt-2 space-y-2">{SECTIONS.filter((s) => ex[s].length).map((s) => <div key={s}><p className="label">{SECTION_LABEL[s]}</p><ul className="text-xs">{ex[s].map((i, n) => <li key={n}>{i.text} <span className="text-slate-400">({ORIGIN_ES[i.origin]})</span></li>)}</ul></div>)}
-          {SECTIONS.every((s) => !ex[s].length) && <p className="text-xs text-slate-500">No se identificaron datos estructurables. Probá con encabezados (“Motivo:”, “Antecedentes:”…).</p>}</div>
-        <button className="btn-accent mt-3 w-full" onClick={() => onApply(buildDraft(ex))}>Generar borrador de historia clínica</button>
+          {SECTIONS.every((s) => !ex[s].length) && <p className="text-xs text-slate-500">No se identificaron datos estructurables. {an?.engineId === 'rules' ? <>El motor sin IA sólo reconoce texto con encabezados (“Motivo:”, “Antecedentes:”…). Para armar el borrador desde una conversación hablada, conectá tu cuenta en <a className="font-semibold text-teal-600 underline" href="/doctor/ia">IA y audio</a>.</> : 'Completá la historia a mano.'}</p>}</div>
+        <button className="btn-accent mt-3 w-full" disabled={SECTIONS.every((s) => !ex[s].length)} onClick={() => onApply(buildDraft(ex))}>Generar borrador de historia clínica</button>
         <p className="mt-1 text-[11px] text-slate-400">Se agrega al formulario sin guardar nada. Lo revisás, editás y firmás vos.</p></details>}
 
       {an && an.references.length > 0 && <div className="card p-3 text-xs"><p className="label">Bibliografía (PubMed)</p><ul className="space-y-1">{an.references.map((r) => (

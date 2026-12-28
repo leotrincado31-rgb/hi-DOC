@@ -21,7 +21,7 @@ export default async function Precios() {
             <h2 className="text-lg font-bold">{p.name}</h2>
             <p className="num mt-3 text-4xl font-bold tracking-[-0.04em]">{p.priceMonthly === 0 ? 'Gratis' : money(p.priceMonthly, p.currency)}<span className={`text-sm font-medium tracking-normal ${hi ? 'text-[#9FB0CE]' : 'text-slate-500'}`}>{p.priceMonthly ? ' /mes' : ''}</span></p>
             <ul className={`mt-6 space-y-2.5 text-sm ${hi ? 'text-[#D3DCEC]' : 'text-slate-600'}`}>
-              {row(true, 'Perfil, agenda y gestión de pacientes')}{row(true, 'Historia clínica digital')}{row(true, `${Math.round((l.storageMb / 1000) * 10) / 10} GB de documentos`)}{row(true, `${Math.round(l.videoMinutesMonthly / 60)} h de videoconsulta / mes`)}{row(!!l.aiEnabled, 'HI DOC! AI (copiloto clínico)')}</ul>
+              {row(true, 'Perfil, agenda y gestión de pacientes')}{row(true, 'Historia clínica digital')}{row(true, `${Math.round((l.storageMb / 1000) * 10) / 10} GB de documentos`)}{row(true, `${Math.round(l.videoMinutesMonthly / 60)} h de videoconsulta / mes`)}{row(!!l.aiEnabled, 'HI DOC! AI (copiloto clínico)')}{row(!!l.aiEnabled, 'Resumen de historia clínica')}{row(!!l.aiEnabled, 'Transcripción de consulta y videoconsulta (con tu cuenta de audio)')}{row(!!l.aiEnabled, 'Asistente de agenda por texto o voz')}</ul>
             <Link href="/registro" className={`mt-7 w-full ${hi ? 'btn-accent' : 'btn-ghost'}`}>Empezar</Link></div>); })}
       </div>
     </main></>);

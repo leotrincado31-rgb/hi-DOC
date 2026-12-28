@@ -30,6 +30,7 @@ Cuentas demo (clave `Demo-HiDoc-2026`): `admin@hidoc.demo`, `paciente@hidoc.demo
 | **Videoconsulta** WebRTC 1:1: consentimiento, sala de espera, admisión por el médico, audio/video, chat, archivos, duración, sin grabación, límite mensual por plan | ✅ Probado con dos navegadores reales. Para redes estrictas configurar TURN (`TURN_URL…`). Escala masiva/grupal: migrar a SFU (LiveKit) |
 | **HI DOC! AI** (activación manual, consentimiento, panel, extracción, sugerencias, borrador de HC, PubMed real, límites) | ✅ con **motor de reglas**; IA generativa y audio con **cuenta propia del profesional (BYOK)**: ✅ implementado, pendiente de probar con claves reales (ver `docs/03-HI-DOC-AI.md`); revisión regulatoria: `docs/04-REGULATORIO.md` |
 | Pagos y suscripciones | 🟡 **SIMULADOR** (Etapa 5): checkout, alta/renovación/fallo/cancelación, gracia de 7 días, vuelta a Free, webhook con firma HMAC, idempotencia, `/doctor/plan` y `/admin/suscripciones`. **No cobra dinero.** Mercado Pago y PayPal: sin implementar (ver `docs/05-PAGOS.md`) |
+| Resumen de historia clínica, transcripción de videoconsulta con permiso del paciente y asistente de agenda | ✅ probado con servicios simulados; falta probar con claves reales (`docs/11-IA-CONSULTORIO.md`) |
 | Envío de HC por email seguro | ⛔ PLANIFICADO |
 
 Cada integración externa se documenta en `docs/02-INTEGRACIONES.md`.

@@ -8,6 +8,7 @@ import { audit } from '@/lib/audit';
 import { encryptField } from '@/lib/crypto';
 import { storage, ALLOWED_MIME, MAX_UPLOAD_BYTES } from '@/lib/storage';
 import { canAccessPatient, currentDoctor } from './access';
+import { hasSummaryConsent, setSummaryConsent } from '@/modules/ai/summary-data';
 import { limitsFor } from '@/modules/billing/limits';
 import type { ActionState } from '@/modules/agenda/actions';
 
@@ -94,6 +95,13 @@ export async function revokeAccess(fd: FormData) {
   const patient = await db.patient.findUniqueOrThrow({ where: { userId: s.uid } });
   await db.patientAccessGrant.updateMany({ where: { patientId: patient.id, doctorId: String(fd.get('doctorId')) }, data: { revokedAt: new Date() } });
   await audit(s.uid, 'ACCESS_REVOKE', 'PatientAccessGrant', String(fd.get('doctorId')));
+  revalidatePath('/paciente/privacidad');
+}
+/** El paciente retira el permiso para que ese médico resuma su historia con IA externa. */
+export async function revokeAiSummary(fd: FormData) {
+  const s = await requireRole('PATIENT');
+  const doctorUserId = String(fd.get('doctorUserId'));
+  if (await hasSummaryConsent(s.uid, doctorUserId)) { await setSummaryConsent(s.uid, doctorUserId, false); await audit(s.uid, 'AI_SUMMARY_REVOKE', 'User', doctorUserId); }
   revalidatePath('/paciente/privacidad');
 }
 export async function grantAccess(fd: FormData) {

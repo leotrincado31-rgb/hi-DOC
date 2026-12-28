@@ -2,7 +2,7 @@ import { db } from '@/lib/db';
 import { decryptField } from '@/lib/crypto';
 import { makeLLM, makeSTT, type LLMKind, type STTKind } from './adapters';
 import { makeLLMAnalyzer } from './llm-analyzer';
-import { ProviderNotConfigured, type STTProvider } from './provider';
+import { ProviderNotConfigured, type LLMProvider, type STTProvider } from './provider';
 import { RulesAnalyzer } from './rules';
 import type { ClinicalAnalyzer } from './types';
 
@@ -11,10 +11,15 @@ import type { ClinicalAnalyzer } from './types';
  *  1) su propia cuenta (BYOK, clave cifrada)  →  2) clave de la plataforma (futuro plan administrado)  →  3) motor de reglas.
  * El consumo de una cuenta propia lo paga el profesional, por eso no se le aplica el tope de tokens del plan.
  */
-export async function getAnalyzerFor(doctorId: string): Promise<{ analyzer: ClinicalAnalyzer; byok: boolean }> {
+/** LLM propio del profesional, o null si no conectó ninguno (se usan las reglas). */
+export async function getLLMFor(doctorId: string): Promise<LLMProvider | null> {
   const c = await db.doctorAiConfig.findUnique({ where: { doctorId } });
-  if (c?.llmProvider && c.llmKeyEnc && c.llmModel && c.acceptedTermsAt)
-    return { analyzer: makeLLMAnalyzer(makeLLM(c.llmProvider as LLMKind, decryptField(c.llmKeyEnc), c.llmModel)), byok: true };
+  return c?.llmProvider && c.llmKeyEnc && c.llmModel && c.acceptedTermsAt ? makeLLM(c.llmProvider as LLMKind, decryptField(c.llmKeyEnc), c.llmModel) : null;
+}
+
+export async function getAnalyzerFor(doctorId: string): Promise<{ analyzer: ClinicalAnalyzer; byok: boolean }> {
+  const llm = await getLLMFor(doctorId);
+  if (llm) return { analyzer: makeLLMAnalyzer(llm), byok: true };
   return { analyzer: RulesAnalyzer, byok: false };
 }
 

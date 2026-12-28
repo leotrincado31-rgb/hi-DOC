@@ -9,7 +9,7 @@ import { ConsultForm } from '../ConsultForm';
 
 export default async function Editor({ params }: { params: Promise<{ id: string; eid: string }> }) {
   const { doctor } = await currentDoctor(); const { id, eid } = await params;
-  const e = await db.encounter.findUnique({ where: { id: eid }, include: { diagnoses: true, patient: { include: { user: true } }, aiSession: { include: { suggestions: { orderBy: { createdAt: 'asc' } } } } } });
+  const e = await db.encounter.findUnique({ where: { id: eid }, include: { diagnoses: true, appointment: true, patient: { include: { user: true } }, aiSession: { include: { suggestions: { orderBy: { createdAt: 'asc' } } } } } });
   if (!e || e.doctorId !== doctor.id || e.patientId !== id || !(await canAccessPatient(doctor.id, id))) notFound();
   if (e.status === 'SIGNED') return (<><PageTitle title="Consulta firmada" /><p className="card text-sm">Esta consulta ya fue firmada y no puede modificarse.</p></>);
   const limits = await limitsFor(doctor.id);
@@ -17,6 +17,6 @@ export default async function Editor({ params }: { params: Promise<{ id: string;
   return (<><PageTitle title={`Consulta · ${e.patient.user.firstName} ${e.patient.user.lastName}`} sub="Las notas se almacenan cifradas. Podés guardar como borrador y firmar al terminar." />
     <ConsultForm encounterId={e.id} initial={{ reason: decryptField(e.reasonEnc), presentIllness: decryptField(e.presentIllnessEnc), history: decryptField(e.historyEnc), exam: decryptField(e.examEnc),
       impression: decryptField(e.impressionEnc), plan: decryptField(e.planEnc), diagnoses: e.diagnoses.map((d) => d.label).join('\n') }}
-      ai={{ enabled: limits.aiEnabled, engineLabel: (await getAnalyzerFor(doctor.id)).analyzer.label, active: !!s && !s.endedAt, audioConsent: !!s?.audioConsent, transcript: s ? decryptField(s.transcriptEnc) : '',
+      ai={{ enabled: limits.aiEnabled, engineLabel: (await getAnalyzerFor(doctor.id)).analyzer.label, active: !!s && !s.endedAt, audioConsent: !!s?.audioConsent, transcript: s ? decryptField(s.transcriptEnc) : '', autoAnalyze: !!s && !s.endedAt && !!s.transcriptEnc && !s.suggestions.length && e.appointment?.callAi === 'GRANTED' && !!e.appointment.callEndedAt,
         suggestions: (s?.suggestions ?? []).map((x) => ({ id: x.id, kind: x.kind, content: x.content, rationale: x.rationale, evidenceLevel: x.evidenceLevel, sourceRef: x.sourceRef, status: x.status })) }} /></>);
 }

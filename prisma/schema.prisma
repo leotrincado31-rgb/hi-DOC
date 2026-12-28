@@ -386,6 +386,7 @@ model Appointment {
   patientJoinedAt DateTime?   // sala de espera virtual
   callStartedAt   DateTime?
   callEndedAt     DateTime?
+  callAi          String    @default("NONE") // permiso del paciente para transcribir: NONE | REQUESTED | GRANTED | DENIED | REVOKED
   reviewToken String? @unique       // un solo uso, habilita opinión anónima verificada
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
