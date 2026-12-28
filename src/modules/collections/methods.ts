@@ -1,6 +1,6 @@
 export const METHODS = ['CASH', 'DEBIT', 'CREDIT', 'TRANSFER', 'OTHER'] as const;
-export type Method = (typeof METHODS)[number];
-export const METHOD_LABEL: Record<Method, string> = { CASH: 'Efectivo', DEBIT: 'Débito', CREDIT: 'Crédito', TRANSFER: 'Transferencia', OTHER: 'Otro' };
+export type Method = (typeof METHODS)[number] | 'MERCADOPAGO'; // MERCADOPAGO no se carga a mano: lo registra la confirmación del pago
+export const METHOD_LABEL: Record<Method, string> = { CASH: 'Efectivo', DEBIT: 'Débito', CREDIT: 'Crédito', TRANSFER: 'Transferencia', OTHER: 'Otro', MERCADOPAGO: 'Mercado Pago' };
 
 /** Sólo pesos enteros. Acepta "15000" o "15.000"; rechaza decimales y negativos en vez de redondearlos. */
 export function parseAmount(v: string): number | null {

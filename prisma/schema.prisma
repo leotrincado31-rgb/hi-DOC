@@ -167,6 +167,7 @@ model InsuranceProvider {
 }
 
 model Doctor {
+  mercadoPago      MercadoPagoAccount?
   secretaries      Secretary[]
   id               String   @id @default(cuid())
   userId           String   @unique
@@ -377,6 +378,7 @@ model Consent {
 }
 
 model Appointment {
+  mpCharges  MpCharge[]
   id         String @id @default(cuid())
   doctorId   String
   patientId  String
@@ -741,6 +743,7 @@ model Collection {
   voidedAt      DateTime?
   voidedBy      String?
   voidReason    String?
+  externalId    String?     // id del pago en Mercado Pago (vacío en los cobros a mano)
 
   @@index([appointmentId])
   @@index([createdAt])
@@ -758,4 +761,37 @@ model Secretary {
   revokedAt  DateTime?
 
   @@index([doctorId])
+}
+
+// Cuenta de Mercado Pago del profesional: el dinero va directo a su cuenta. El token se guarda CIFRADO.
+model MercadoPagoAccount {
+  id         String   @id @default(cuid())
+  doctorId   String   @unique
+  doctor     Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  tokenEnc   String
+  tokenLast4 String
+  accountId  String
+  nickname   String?
+  updatedAt  DateTime @updatedAt
+}
+
+// Link de pago de un turno. Su id viaja a Mercado Pago como referencia externa.
+model MpCharge {
+  id            String      @id @default(cuid())
+  appointmentId String
+  appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  amount        Int
+  url           String
+  accountId     String
+  createdBy     String
+  createdAt     DateTime    @default(now())
+
+  @@index([appointmentId])
+}
+
+// Candado: la clave primaria es el pago de Mercado Pago, así un pago nunca se registra dos veces.
+model MpPayment {
+  id           String   @id
+  collectionId String
+  createdAt    DateTime @default(now())
 }

@@ -37,7 +37,7 @@ export async function setFee(a: Actor, id: string, fee: number): Promise<Collect
 export async function collect(a: Actor, id: string, input: { amount: number; method: string; note?: string; fee?: number }): Promise<CollectResult> {
   const { amount, method } = input;
   if (!Number.isInteger(amount) || amount <= 0) return fail('Ingresá un importe mayor a cero.');
-  if (!METHODS.includes(method as Method)) return fail('Elegí el medio de pago.');
+  if (!(METHODS as readonly string[]).includes(method)) return fail('Elegí el medio de pago.');
   const r = await withAppointment(a, id, async (tx, appt, list) => {
     if (CANCELLED.includes(appt.status)) return fail('El turno está cancelado: no se pueden registrar cobros.');
     const fee = appt.fee ?? input.fee;
@@ -59,6 +59,7 @@ export async function voidCollection(a: Actor, collectionId: string, reason: str
   if (why.length < 3) return fail('Escribí el motivo de la anulación.');
   const c = await db.collection.findFirst({ where: { id: collectionId, appointment: { doctorId: a.doctorId } } });
   if (!c) return fail('No encontré ese cobro.');
+  if (c.externalId) return fail('Es un pago de Mercado Pago: devolvé el dinero desde tu cuenta y acá se anula solo al verificar.');
   const r = await db.collection.updateMany({ where: { id: c.id, voidedAt: null }, data: { voidedAt: new Date(), voidedBy: a.uid, voidReason: why } });
   if (!r.count) return fail('Ese cobro ya estaba anulado.');
   await audit(a.uid, 'APPT_PAYMENT_VOID', 'Appointment', c.appointmentId, { amount: c.amount, method: c.method });

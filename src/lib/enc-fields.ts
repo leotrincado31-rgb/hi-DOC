@@ -5,4 +5,5 @@ export const ENC_FIELDS: Record<string, string[]> = {
   doctorAiConfig: ['llmKeyEnc', 'sttKeyEnc'],
   user: ['totpSecretEnc'],
   appointment: ['invoiceTaxIdEnc'],
+  mercadoPagoAccount: ['tokenEnc'],
 };
