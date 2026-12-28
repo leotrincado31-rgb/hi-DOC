@@ -12,7 +12,7 @@ export default async function Seg({ searchParams }: { searchParams: Promise<{ ob
   const s = await getSession(); if (!s) redirect('/login');
   const sp = await searchParams;
   const u = await db.user.findUniqueOrThrow({ where: { id: s.uid } });
-  const back = s.role === 'PATIENT' ? '/paciente' : s.role === 'ADMIN' || s.role === 'SUPPORT' ? '/admin' : '/doctor';
+  const back = s.role === 'PATIENT' ? '/paciente' : s.role === 'SECRETARY' ? '/secretaria' : s.role === 'ADMIN' || s.role === 'SUPPORT' ? '/admin' : '/doctor';
   let qr = '', secret = '';
   if (u.totpSecretEnc && !u.totpEnabled) { secret = decryptField(u.totpSecretEnc); qr = await QRCode.toDataURL(otpauthUrl(u.email, secret), { margin: 1, width: 200 }); }
   return (<main className="mx-auto max-w-xl space-y-4 p-4">

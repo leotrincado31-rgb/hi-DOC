@@ -4,7 +4,7 @@ import { Panel, PageTitle, fmtDateTime } from '@/components/Shell';
 import { confirmEmailManually } from '@/modules/admin/actions';
 import { emailConfigured } from '@/lib/mail';
 export const dynamic = 'force-dynamic';
-const ROLE: Record<string, string> = { DOCTOR: 'Médico', PATIENT: 'Paciente', ADMIN: 'Admin', SUPPORT: 'Soporte' };
+const ROLE: Record<string, string> = { SECRETARY: 'Secretaría', DOCTOR: 'Médico', PATIENT: 'Paciente', ADMIN: 'Admin', SUPPORT: 'Soporte' };
 export default async function Usuarios() {
   await requireRole('ADMIN');
   const users = await db.user.findMany({ orderBy: { createdAt: 'desc' }, take: 200, select: { id: true, email: true, firstName: true, lastName: true, role: true, emailVerified: true, createdAt: true } });

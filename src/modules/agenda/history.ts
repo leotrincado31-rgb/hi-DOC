@@ -3,7 +3,7 @@ import { fmtDateTime, money } from '@/components/Shell';
 import { METHOD_LABEL, type Method } from '@/modules/collections/methods';
 
 const STATUS: Record<string, string> = { CONFIRMED: 'confirmado', NO_SHOW: 'ausente', COMPLETED: 'atendido' };
-const NOTICE: Record<string, string> = { APPT_CONFIRM: 'Aviso de confirmación', APPT_CANCEL: 'Aviso de cancelación', APPT_RESCHEDULE: 'Aviso de reprogramación', APPT_REMINDER: 'Recordatorio' };
+const NOTICE: Record<string, string> = { APPT_CONFIRM: 'Aviso de confirmación', APPT_CANCEL: 'Aviso de cancelación', APPT_RESCHEDULE: 'Aviso de reprogramación', APPT_RESCHEDULE_DR: 'Aviso al profesional', APPT_REMINDER: 'Recordatorio' };
 const DELIVERY: Record<string, string> = { SENT: 'enviado por email', PENDING: 'pendiente', FAILED: 'falló el envío', NOT_CONFIGURED: 'NO enviado: falta configurar el email' };
 
 /** Cambios del turno (auditoría) y avisos al paciente (bandeja de salida), del más viejo al más nuevo. */

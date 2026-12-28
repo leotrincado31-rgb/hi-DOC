@@ -18,5 +18,6 @@ export async function notifyAppointment(appointmentId: string, kind: 'APPT_CONFI
   }[kind];
   // Un turno puede reprogramarse varias veces: cada cambio es un aviso distinto
   if (to) await queueEmail(kind, kind === 'APPT_RESCHEDULE' ? `${a.id}:${a.updatedAt.getTime()}` : a.id, to, copy[0], copy[1] + '\n\nHI DOC!');
+  if (kind === 'APPT_RESCHEDULE' && !opts.byDoctor) await queueEmail('APPT_RESCHEDULE_DR', `${a.id}:${a.updatedAt.getTime()}`, a.doctor.user.email, 'Un paciente reprogramó su turno', `${a.patient.user.firstName} ${a.patient.user.lastName} pasó su turno al ${when(a.startsAt)} (${mode}).\n\nHI DOC!`);
   if (kind === 'APPT_CONFIRM' && !opts.byDoctor) await queueEmail('APPT_CONFIRM_DR', a.id, a.doctor.user.email, 'Nuevo turno reservado', `${a.patient.user.firstName} ${a.patient.user.lastName} reservó el ${when(a.startsAt)} (${mode}).\n\nHI DOC!`);
 }

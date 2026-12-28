@@ -6,8 +6,8 @@ import { AGENDA_DAYS } from '@/modules/agenda/service';
 type Action = React.ComponentProps<typeof Form>['action'];
 
 /** Horarios libres de un profesional agrupados por día; `day` sin turnos libres cae en el primero disponible. */
-export async function freeDays(doctorId: string, day?: string) {
-  const all = await getAvailableSlots(doctorId, AGENDA_DAYS);
+export async function freeDays(doctorId: string, day?: string, opts: { horizon?: number; type?: Slot['type'] } = {}) {
+  const all = (await getAvailableSlots(doctorId, opts.horizon ?? AGENDA_DAYS)).filter((s) => !opts.type || s.type === opts.type);
   const days = [...new Set(all.map((s) => dayKey(s.startsAt)))];
   const chosen = day && days.includes(day) ? day : days.find((d) => !day || d >= day) ?? days[0];
   return { days, chosen, slots: all.filter((s) => dayKey(s.startsAt) === chosen) };

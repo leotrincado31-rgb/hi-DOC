@@ -4,7 +4,8 @@ import { audit } from '@/lib/audit';
 import { balanceOf, METHODS, type Method } from './methods';
 
 /** Cobros en el consultorio. Es un registro interno: no mueve dinero ni emite comprobantes fiscales. */
-type Actor = { uid: string; doctorId: string };
+type Actor = { uid: string; doctorId: string; secretary?: boolean };
+const ONLY_DOCTOR = 'Sólo el profesional puede anular cobros o cambiar el valor.';
 export type CollectResult = { ok: true } | { ok: false; error: string };
 const fail = (error: string): CollectResult => ({ ok: false, error });
 const CANCELLED = ['CANCELLED_BY_DOCTOR', 'CANCELLED_BY_PATIENT'];
@@ -20,6 +21,7 @@ async function withAppointment<T>(a: Actor, id: string, fn: (tx: Prisma.Transact
 const NOT_FOUND = 'No encontré ese turno en tu agenda.';
 
 export async function setFee(a: Actor, id: string, fee: number): Promise<CollectResult> {
+  if (a.secretary) return fail(ONLY_DOCTOR);
   const r = await withAppointment(a, id, async (tx, appt, list) => {
     if (CANCELLED.includes(appt.status)) return fail('El turno está cancelado.');
     const { paid } = balanceOf(fee, list);
@@ -52,6 +54,7 @@ export async function collect(a: Actor, id: string, input: { amount: number; met
 
 /** Los cobros no se borran: se anulan con motivo y quedan a la vista. */
 export async function voidCollection(a: Actor, collectionId: string, reason: string): Promise<CollectResult> {
+  if (a.secretary) return fail(ONLY_DOCTOR);
   const why = reason.trim().slice(0, 200);
   if (why.length < 3) return fail('Escribí el motivo de la anulación.');
   const c = await db.collection.findFirst({ where: { id: collectionId, appointment: { doctorId: a.doctorId } } });

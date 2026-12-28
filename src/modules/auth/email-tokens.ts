@@ -5,13 +5,13 @@ import { queueEmail } from '@/lib/mail';
 const base = () => (process.env.APP_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 
 /** Crea un token de un solo uso (se guarda sólo su hash). Invalida los anteriores del mismo tipo. */
-export async function issueToken(userId: string, kind: 'VERIFY_EMAIL' | 'RESET', ttlMs: number) {
+export async function issueToken(userId: string, kind: 'VERIFY_EMAIL' | 'RESET' | 'INVITE', ttlMs: number) {
   const token = randomBytes(32).toString('base64url');
   await db.passwordReset.updateMany({ where: { userId, kind, usedAt: null }, data: { usedAt: new Date() } });
   await db.passwordReset.create({ data: { userId, kind, tokenHash: sha256(token), expiresAt: new Date(Date.now() + ttlMs) } });
   return token;
 }
-export async function consumeToken(token: string, kind: 'VERIFY_EMAIL' | 'RESET') {
+export async function consumeToken(token: string, kind: 'VERIFY_EMAIL' | 'RESET' | 'INVITE') {
   const t = await db.passwordReset.findUnique({ where: { tokenHash: sha256(token) } });
   if (!t || t.kind !== kind || t.usedAt || t.expiresAt < new Date()) return null;
   const r = await db.passwordReset.updateMany({ where: { id: t.id, usedAt: null }, data: { usedAt: new Date() } }); // atómico: un solo uso

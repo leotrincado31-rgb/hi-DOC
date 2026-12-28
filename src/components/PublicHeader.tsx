@@ -4,7 +4,7 @@ import { getSession } from '@/lib/session';
 /** Cabecera de las páginas públicas (inicio, buscador, perfiles, precios). */
 export async function PublicHeader({ dark = false }: { dark?: boolean }) {
   const s = await getSession();
-  const home = s?.role === 'DOCTOR' ? '/doctor' : s?.role === 'PATIENT' ? '/paciente' : s ? '/admin' : '/login';
+  const home = s?.role === 'DOCTOR' ? '/doctor' : s?.role === 'PATIENT' ? '/paciente' : s?.role === 'SECRETARY' ? '/secretaria' : s ? '/admin' : '/login';
   const link = dark ? 'text-[#B4C0D8] hover:text-white' : 'text-slate-600 hover:text-ink';
   return (
     <header className={dark ? 'relative z-10' : 'sticky top-0 z-30 border-b border-slate-200 bg-white/85 backdrop-blur'}>

@@ -1,15 +1,15 @@
 'use server';
 import { revalidatePath } from 'next/cache';
-import { currentDoctor } from '@/modules/clinical/access';
+import { currentStaff } from '@/modules/staff/access';
 import { collect, setFee, voidCollection, type CollectResult } from './service';
 import { parseAmount } from './methods';
 
 type State = { error?: string; ok?: string } | undefined;
-async function run(fn: (a: { uid: string; doctorId: string }) => Promise<CollectResult>, ok: string): Promise<State> {
-  const { session, doctor } = await currentDoctor();
-  const r = await fn({ uid: session.uid, doctorId: doctor.id });
+async function run(fn: (a: { uid: string; doctorId: string; secretary: boolean }) => Promise<CollectResult>, ok: string): Promise<State> {
+  const { actor, base } = await currentStaff();
+  const r = await fn(actor);
   if (!r.ok) return { error: r.error };
-  revalidatePath('/doctor/agenda', 'layout');
+  revalidatePath(`${base}/agenda`, 'layout');
   return { ok };
 }
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? '');

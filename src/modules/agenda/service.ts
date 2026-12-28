@@ -10,7 +10,7 @@ import { notifyAppointment } from './notify';
 export type AgendaResult = { ok: true; appointmentId: string } | { ok: false; error: string };
 export const AGENDA_DAYS = 60;
 type Actor = { uid: string; doctorId: string };
-type Via = 'assistant' | 'manual';
+type Via = 'assistant' | 'manual' | 'patient';
 const NO_VIDEO: AgendaResult = { ok: false, error: 'Ese horario es de videoconsulta y este paciente no tiene cuenta para ingresar. Elegí un horario presencial.' };
 const hasNoAccount = async (patientId: string) => !!(await db.patient.findUnique({ where: { id: patientId }, select: { createdByDoctorId: true } }))?.createdByDoctorId;
 const OPEN = ['SCHEDULED', 'CONFIRMED'] as const;
@@ -38,13 +38,33 @@ export async function rescheduleForDoctor(a: Actor, id: string, startsAt: Date, 
   if (slot.type === 'VIRTUAL' && await hasNoAccount(cur.patientId)) return NO_VIDEO;
   try {
     // La condición de estado evita pisar una cancelación que el paciente haga al mismo tiempo
-    const r = await db.appointment.updateMany({ where: { id, doctorId: a.doctorId, status: { in: [...OPEN] } }, data: { startsAt: slot.startsAt, endsAt: slot.endsAt, type: slot.type, status: 'SCHEDULED', videoRoom: slot.type === 'VIRTUAL' ? cur.videoRoom ?? randomUUID() : null } satisfies Prisma.AppointmentUpdateManyMutationInput });
+    const r = await db.appointment.updateMany({ where: { id, doctorId: a.doctorId, status: { in: [...OPEN] } }, data: { startsAt: slot.startsAt, endsAt: slot.endsAt, type: slot.type, status: 'SCHEDULED', videoRoom: slot.type === 'VIRTUAL' ? cur.videoRoom ?? randomUUID() : null, patientJoinedAt: null } satisfies Prisma.AppointmentUpdateManyMutationInput });
     if (!r.count) return { ok: false, error: 'El turno cambió mientras lo reprogramabas. Volvé a intentarlo.' };
   } catch (e) { if (isOverlap(e)) return TAKEN; throw e; }
+  await afterMove(a.uid, via, cur, slot.startsAt, true);
+  return { ok: true, appointmentId: id };
+}
+
+async function afterMove(uid: string, via: Via, cur: { id: string; startsAt: Date }, startsAt: Date, byDoctor: boolean) {
   // Libera el recordatorio de la fecha anterior para que se envíe el de la nueva
-  await db.emailOutbox.updateMany({ where: { kind: 'APPT_REMINDER', refId: id }, data: { refId: `${id}:${cur.startsAt.getTime()}:${Date.now()}` } });
-  await audit(a.uid, 'APPT_RESCHEDULE', 'Appointment', id, { via, from: cur.startsAt.toISOString(), to: slot.startsAt.toISOString() });
-  await notifyAppointment(id, 'APPT_RESCHEDULE', { byDoctor: true }).catch(() => {});
+  await db.emailOutbox.updateMany({ where: { kind: 'APPT_REMINDER', refId: cur.id }, data: { refId: `${cur.id}:${cur.startsAt.getTime()}:${Date.now()}` } });
+  await audit(uid, 'APPT_RESCHEDULE', 'Appointment', cur.id, { via, from: cur.startsAt.toISOString(), to: startsAt.toISOString() });
+  await notifyAppointment(cur.id, 'APPT_RESCHEDULE', { byDoctor }).catch(() => {});
+}
+
+export const PATIENT_DAYS = 30;
+/** Turno propio, futuro y pendiente. Se cambia de horario dentro de la misma modalidad. */
+export async function rescheduleByPatient(userId: string, id: string, startsAt: Date): Promise<AgendaResult> {
+  const cur = await db.appointment.findFirst({ where: { id, patient: { userId }, status: { in: [...OPEN] }, startsAt: { gt: new Date() } }, include: { doctor: { include: { user: true } } } });
+  if (!cur) return { ok: false, error: 'No encontré ese turno pendiente.' };
+  if (!cur.doctor.user.active || !cur.doctor.user.emailVerified) return { ok: false, error: 'Este profesional no está disponible. Comunicate con el consultorio.' };
+  const slot = (await getAvailableSlots(cur.doctorId, PATIENT_DAYS)).find((s) => s.startsAt.getTime() === startsAt.getTime() && s.type === cur.type);
+  if (!slot) return { ok: false, error: 'Ese horario ya no está disponible. Elegí otro.' };
+  try {
+    const r = await db.appointment.updateMany({ where: { id, status: { in: [...OPEN] } }, data: { startsAt: slot.startsAt, endsAt: slot.endsAt, status: 'SCHEDULED', patientJoinedAt: null } });
+    if (!r.count) return { ok: false, error: 'El turno cambió mientras lo reprogramabas. Volvé a intentarlo.' };
+  } catch (e) { if (isOverlap(e)) return TAKEN; throw e; }
+  await afterMove(userId, 'patient', cur, slot.startsAt, false);
   return { ok: true, appointmentId: id };
 }
 

@@ -4,6 +4,7 @@ import { jwtVerify } from 'jose';
 const RULES: [string, string[]][] = [
   ['/doctor', ['DOCTOR', 'CLINIC_ADMIN']],
   ['/paciente', ['PATIENT']],
+  ['/secretaria', ['SECRETARY']],
   ['/admin', ['ADMIN', 'SUPPORT']],
 ];
 export async function middleware(req: NextRequest) {
@@ -23,4 +24,4 @@ export async function middleware(req: NextRequest) {
     return NextResponse.redirect(new URL('/login', req.url));
   }
 }
-export const config = { matcher: ['/doctor/:path*', '/paciente/:path*', '/admin/:path*', '/api/:path*', '/medicos/:path*'] };
+export const config = { matcher: ['/doctor/:path*', '/secretaria/:path*', '/paciente/:path*', '/admin/:path*', '/api/:path*', '/medicos/:path*'] };

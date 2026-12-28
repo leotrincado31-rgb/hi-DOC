@@ -11,6 +11,7 @@ enum Role {
   PATIENT
   DOCTOR
   CLINIC_ADMIN
+  SECRETARY
   ADMIN
   SUPPORT
 }
@@ -133,6 +134,7 @@ model User {
 
   doctor        Doctor?
   patient       Patient?
+  secretary     Secretary?
   consents      Consent[]
   auditLogs     AuditLog[]
   resetTokens   PasswordReset[]
@@ -165,6 +167,7 @@ model InsuranceProvider {
 }
 
 model Doctor {
+  secretaries      Secretary[]
   id               String   @id @default(cuid())
   userId           String   @unique
   user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -741,4 +744,18 @@ model Collection {
 
   @@index([appointmentId])
   @@index([createdAt])
+}
+
+// Usuario de secretaría de UN profesional: agenda, turnos, cobros y contacto. Sin acceso clínico.
+model Secretary {
+  id         String    @id @default(cuid())
+  userId     String    @unique
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  doctorId   String
+  doctor     Doctor    @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now())
+  acceptedAt DateTime? // compromiso de confidencialidad
+  revokedAt  DateTime?
+
+  @@index([doctorId])
 }

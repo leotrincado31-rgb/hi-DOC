@@ -93,7 +93,7 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
   if (user.totpEnabled) { await createPending(user.id); redirect('/login/2fa'); }
   await audit(user.id, 'LOGIN', 'User', user.id);
   await createSession({ uid: user.id, role: user.role, name: `${user.firstName} ${user.lastName}` });
-  redirect(user.role === 'DOCTOR' || user.role === 'CLINIC_ADMIN' ? '/doctor' : user.role === 'PATIENT' ? '/paciente' : '/admin');
+  redirect(user.role === 'DOCTOR' || user.role === 'CLINIC_ADMIN' ? '/doctor' : user.role === 'PATIENT' ? '/paciente' : user.role === 'SECRETARY' ? '/secretaria' : '/admin');
 }
 
 export async function logout() { await destroySession(); redirect('/'); }

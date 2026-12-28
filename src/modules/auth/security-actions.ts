@@ -14,7 +14,7 @@ import { consumeToken, sendResetEmail, sendVerificationEmail } from './email-tok
 
 type S = { error?: string; ok?: string } | undefined;
 const ip = async () => (await headers()).get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'local';
-const home = (r: string) => (r === 'DOCTOR' || r === 'CLINIC_ADMIN' ? '/doctor' : r === 'PATIENT' ? '/paciente' : '/admin');
+const home = (r: string) => (r === 'DOCTOR' || r === 'CLINIC_ADMIN' ? '/doctor' : r === 'PATIENT' ? '/paciente' : r === 'SECRETARY' ? '/secretaria' : '/admin');
 const newRecovery = () => Array.from({ length: 8 }, () => randomBytes(5).toString('hex').match(/.{5}/g)!.join('-'));
 
 /** Segundo paso del login. Acepta código TOTP o un código de recuperación (un solo uso). */

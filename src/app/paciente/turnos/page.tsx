@@ -14,6 +14,6 @@ export default async function Turnos() {
         {a.invoiceStatus !== 'NONE' && <span className="badge bg-teal-500/10 text-teal-600" title="La emite el profesional por fuera de HI DOC!">{a.invoiceStatus === 'SENT' ? `Factura enviada${a.invoiceNote ? ' · ' + a.invoiceNote : ''}` : 'Factura solicitada'}</span>}
         {a.type === 'VIRTUAL' && ['SCHEDULED', 'CONFIRMED', 'IN_PROGRESS'].includes(a.status) && <a href={`/paciente/videoconsulta/${a.id}`} className="btn-accent">Ingresar a la videoconsulta</a>}
         {a.status === 'COMPLETED' && !a.review && <a href={`/paciente/opinar/${a.id}`} className="text-sm font-semibold text-brand-600">Opinar</a>}
-        {['SCHEDULED', 'CONFIRMED'].includes(a.status) && a.startsAt > new Date() && <form action={cancelAppointment}><input type="hidden" name="id" value={a.id} /><button className="text-sm font-semibold text-red-600">Cancelar</button></form>}</div></div>)}
+        {['SCHEDULED', 'CONFIRMED'].includes(a.status) && a.startsAt > new Date() && <><a href={`/paciente/turnos/${a.id}/reprogramar`} className="text-sm font-semibold text-brand-600">Reprogramar</a><form action={cancelAppointment}><input type="hidden" name="id" value={a.id} /><button className="text-sm font-semibold text-red-600">Cancelar</button></form></>}</div></div>)}
       {list.length === 0 && <p className="text-sm text-slate-500">Todavía no reservaste turnos.</p>}</div></>);
 }
