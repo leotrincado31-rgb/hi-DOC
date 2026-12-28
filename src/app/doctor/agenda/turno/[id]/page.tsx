@@ -7,13 +7,14 @@ import { cancelAppointment, setAppointmentStatus, doctorReschedule } from '@/mod
 import { startEncounter } from '@/modules/clinical/actions';
 import { appointmentHistory } from '@/modules/agenda/history';
 import { patientEmail } from '@/modules/patients/contact';
+import { CollectionPanel } from '@/components/CollectionPanel';
 import { SlotForm, freeDays, dayLabel } from '@/components/SlotForm';
 import { ConfirmButton } from '@/components/ConfirmButton';
 import { STATUS_BADGE } from '../../status';
 
 export default async function Turno({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ dia?: string }> }) {
   const { doctor } = await currentDoctor(); const { id } = await params; const { dia } = await searchParams;
-  const a = await db.appointment.findUnique({ where: { id }, include: { patient: { include: { user: true } } } });
+  const a = await db.appointment.findUnique({ where: { id }, include: { patient: { include: { user: true } }, collections: { orderBy: { createdAt: 'asc' } } } });
   if (!a || a.doctorId !== doctor.id) notFound();
   const access = await canAccessPatient(doctor.id, a.patientId);
   const open = a.status === 'SCHEDULED' || a.status === 'CONFIRMED';
@@ -41,6 +42,7 @@ export default async function Turno({ params, searchParams }: { params: Promise<
       <section className="card"><h2 className="mb-2 font-bold text-brand-900">Historial</h2>
         <ul className="space-y-1.5 text-sm">{history.map((h, i) => <li key={i}>{h.text}<span className="block text-xs text-slate-500">{fmtDateTime(h.at)}{h.by && ` · ${h.by}`}</span></li>)}
           {!history.length && <li className="text-slate-500">Sin movimientos registrados.</li>}</ul></section>
+      <CollectionPanel appointmentId={a.id} fee={a.fee} suggestedFee={doctor.consultationFee} currency={doctor.currency} list={a.collections} cancelled={a.status.startsWith('CANCELLED')} />
       {free && access && <section className="card space-y-4 lg:col-span-2"><h2 className="font-bold text-brand-900">Reprogramar</h2>
         <form className="flex flex-wrap items-end gap-2"><div><label className="label" htmlFor="dia">Día</label><select id="dia" name="dia" defaultValue={free.chosen} className="input">{free.days.map((d) => <option key={d} value={d}>{dayLabel(d)}</option>)}</select></div><button className="btn-ghost">Ver horarios</button></form>
         {free.slots.length ? <SlotForm key={free.chosen} action={doctorReschedule} slots={free.slots} hidden={{ id: a.id }} submit={`Pasar el turno al ${dayLabel(free.chosen!)}`} /> : <p className="text-sm text-slate-500">No hay horarios libres.</p>}</section>}

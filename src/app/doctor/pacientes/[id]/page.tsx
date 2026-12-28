@@ -16,8 +16,8 @@ import { DOC_LABEL } from '@/modules/documents/pdf';
 import { dxText } from '@/modules/clinical/diagnoses';
 import { formatVitals } from '@/modules/clinical/vitals';
 
-export default async function HC({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ dx?: string; firmada?: string }> }) {
-  const { session, doctor } = await currentDoctor(); const { id } = await params; const { dx, firmada } = await searchParams;
+export default async function HC({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ dx?: string; firmada?: string; turno?: string }> }) {
+  const { session, doctor } = await currentDoctor(); const { id } = await params; const { dx, firmada, turno } = await searchParams;
   if (!(await canAccessPatient(doctor.id, id))) notFound();
   const p = await db.patient.findUnique({ where: { id }, include: { user: true, allergies: true, medications: { where: { active: true } } } });
   if (!p) notFound();
@@ -32,7 +32,7 @@ export default async function HC({ params, searchParams }: { params: Promise<{ i
   const age = p.birthDate ? Math.floor((Date.now() - p.birthDate.getTime()) / 31_557_600_000) : null;
   return (<><PageTitle title={`${p.user.lastName}, ${p.user.firstName}`} sub={[age != null && `${age} años`, p.sex, p.insuranceName].filter(Boolean).join(' · ') || 'Historia clínica'} />
     {firmada && <div role="status" className="mb-4 flex flex-wrap items-center gap-3 rounded-xl2 border border-teal-500/40 bg-teal-500/10 p-4 text-sm">
-      <b className="mr-auto">Consulta firmada.</b><Link href={`/doctor/agenda/nuevo?paciente=${id}`} className="btn-primary">Dar próximo turno</Link><a href="#documentos" className="btn-ghost">Emitir certificado o indicación</a><Link href="/doctor/agenda" className="btn-ghost">Volver a la agenda</Link></div>}
+      <b className="mr-auto">Consulta firmada.</b>{turno && <Link href={`/doctor/agenda/turno/${encodeURIComponent(turno)}#cobro`} className="btn-accent">Cobrar</Link>}<Link href={`/doctor/agenda/nuevo?paciente=${id}`} className="btn-primary">Dar próximo turno</Link><a href="#documentos" className="btn-ghost">Emitir certificado o indicación</a><Link href="/doctor/agenda" className="btn-ghost">Volver a la agenda</Link></div>}
     <div className="mb-4 flex flex-wrap gap-2"><form action={startEncounter}><input type="hidden" name="patientId" value={id} /><button className="btn-primary">+ Nueva consulta</button></form><Link href={`/doctor/agenda/nuevo?paciente=${id}`} className="btn-ghost">Dar turno</Link>{p.createdByDoctorId === doctor.id && <Link href={`/doctor/pacientes/${id}/datos`} className="btn-ghost">Editar datos</Link>}<a href={`/api/hc/${id}`} className="btn-ghost">Exportar HC (PDF)</a>
       <form className="flex gap-2"><input name="dx" defaultValue={dx} placeholder="Filtrar por diagnóstico" className="input" /><button className="btn-ghost">Filtrar</button></form></div>
     <SummaryPanel patientId={id} enabled={lim.aiEnabled} engine={llm ? 'llm' : 'rules'} consented={consented} />

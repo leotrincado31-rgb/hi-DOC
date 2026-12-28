@@ -1,7 +1,8 @@
 import { db } from '@/lib/db';
 import { currentDoctor } from '@/modules/clinical/access';
 import Link from 'next/link';
-import { PageTitle, fmtDateTime, fmtTime } from '@/components/Shell';
+import { PageTitle, fmtDateTime, fmtTime, money } from '@/components/Shell';
+import { balanceOf, METHOD_LABEL, type Method } from '@/modules/collections/methods';
 import { dayKey, parseLocal } from '@/modules/agenda/slots';
 import { dayLabel } from '@/components/SlotForm';
 import { STATUS_BADGE } from './status';
@@ -18,8 +19,11 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
   const [rules, blocks, appts] = await Promise.all([
     db.availabilityRule.findMany({ where: { doctorId: doctor.id }, orderBy: [{ weekday: 'asc' }, { startMin: 'asc' }] }),
     db.timeBlock.findMany({ where: { doctorId: doctor.id, endsAt: { gt: new Date() } }, orderBy: { startsAt: 'asc' } }),
-    db.appointment.findMany({ where: { doctorId: doctor.id, startsAt: { gte: from, lt: new Date(from.getTime() + 86_400_000) } }, orderBy: { startsAt: 'asc' }, include: { patient: { include: { user: true } } } }),
+    db.appointment.findMany({ where: { doctorId: doctor.id, startsAt: { gte: from, lt: new Date(from.getTime() + 86_400_000) } }, orderBy: { startsAt: 'asc' }, include: { patient: { include: { user: true } }, collections: true } }),
   ]);
+  // Cobros hechos este día (aunque sean de turnos de otra fecha)
+  const cash = await db.collection.groupBy({ by: ['method'], _sum: { amount: true }, where: { voidedAt: null, createdAt: { gte: from, lt: new Date(from.getTime() + 86_400_000) }, appointment: { doctorId: doctor.id } } });
+  const total = cash.reduce((t, c) => t + (c._sum.amount ?? 0), 0);
   const count = (...st: string[]) => appts.filter((a) => st.includes(a.status)).length;
   const counters: [string, number][] = [['Pendientes', count('SCHEDULED', 'CONFIRMED')], ['En consulta', count('IN_PROGRESS')], ['Atendidos', count('COMPLETED')], ['Ausentes', count('NO_SHOW')], ['Cancelados', count('CANCELLED_BY_PATIENT', 'CANCELLED_BY_DOCTOR')]];
   return (<><PageTitle title="Agenda" sub={`Turnos de ${doctor.slotMinutes} minutos. Los pacientes reservan sólo en tus horarios libres, sin superposiciones.`} />
@@ -31,8 +35,9 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
       <Link href={`/doctor/agenda/nuevo?dia=${day}`} className="btn-primary ml-auto">+ Dar turno</Link></div>
     <h2 className="mb-2 font-bold text-brand-900 first-letter:uppercase">{dayLabel(day)}</h2>
     <p className="mb-3 flex flex-wrap gap-2 text-xs">{counters.map(([l, n]) => <span key={l} className="badge bg-slate-100 text-slate-600">{l}: <b>{n}</b></span>)}</p>
+    {total > 0 && <p className="mb-3 text-sm">Cobrado este día: <b className="num">{money(total, doctor.currency)}</b> <span className="text-slate-500">({cash.map((c) => `${METHOD_LABEL[c.method as Method].toLowerCase()} ${money(c._sum.amount, doctor.currency)}`).join(' · ')})</span></p>}
     <div className="mb-8 space-y-2">{appts.map((a) => { const [label, cls] = STATUS_BADGE[a.status]; return <Link key={a.id} href={`/doctor/agenda/turno/${a.id}`} className="card flex flex-wrap items-center justify-between gap-2 hover:border-brand-500">
-      <div><b>{fmtTime(a.startsAt)} · {a.patient.user.firstName} {a.patient.user.lastName}</b><p className="text-xs text-slate-500">{a.type === 'VIRTUAL' ? 'Videoconsulta' : 'Presencial'}{a.reason ? ` · ${a.reason}` : ''}</p></div><span className={`badge ${cls}`}>{label}</span></Link>; })}
+      <div><b>{fmtTime(a.startsAt)} · {a.patient.user.firstName} {a.patient.user.lastName}</b><p className="text-xs text-slate-500">{a.type === 'VIRTUAL' ? 'Videoconsulta' : 'Presencial'}{a.reason ? ` · ${a.reason}` : ''}</p></div><span className="flex gap-2">{(() => { const { due } = balanceOf(a.fee, a.collections); return a.fee != null && !a.status.startsWith('CANCELLED') && (due ? <span className="badge bg-[#FFF1E6] text-[#B4540A]">Debe {money(due, doctor.currency)}</span> : <span className="badge bg-teal-500/10 text-teal-700">Pagado</span>); })()}<span className={`badge ${cls}`}>{label}</span></span></Link>; })}
       {appts.length === 0 && <p className="text-sm text-slate-500">No hay turnos este día.</p>}</div>
     <div className="grid gap-4 lg:grid-cols-2">
       <section className="card"><h2 className="mb-3 font-bold text-brand-900">Horarios de atención</h2>

@@ -16,7 +16,7 @@ export default async function Editor({ params }: { params: Promise<{ id: string;
   const limits = await limitsFor(doctor.id);
   const s = e.aiSession;
   return (<><PageTitle title={`Consulta · ${e.patient.user.firstName} ${e.patient.user.lastName}`} sub="Las notas se almacenan cifradas y se guardan solas. Firmá al terminar." />
-    <ConsultForm key={e.id} encounterId={e.id} patientId={id} rev={e.rev} initial={{ reason: decryptField(e.reasonEnc), presentIllness: decryptField(e.presentIllnessEnc), history: decryptField(e.historyEnc), exam: decryptField(e.examEnc),
+    <ConsultForm key={e.id} encounterId={e.id} patientId={id} appointmentId={e.appointmentId} rev={e.rev} initial={{ reason: decryptField(e.reasonEnc), presentIllness: decryptField(e.presentIllnessEnc), history: decryptField(e.historyEnc), exam: decryptField(e.examEnc),
       impression: decryptField(e.impressionEnc), plan: decryptField(e.planEnc), diagnoses: e.diagnoses.map((d) => ({ label: d.label, kind: d.kind as DxKind })), vitals: e.vitalsEnc ? Object.fromEntries(Object.entries(JSON.parse(decryptField(e.vitalsEnc))).map(([k, v]) => [k, String(v)])) : {} }}
       ai={{ enabled: limits.aiEnabled, engineLabel: (await getAnalyzerFor(doctor.id)).analyzer.label, active: !!s && !s.endedAt, audioConsent: !!s?.audioConsent, transcript: s ? decryptField(s.transcriptEnc) : '', autoAnalyze: !!s && !s.endedAt && !!s.transcriptEnc && !s.suggestions.length && e.appointment?.callAi === 'GRANTED' && !!e.appointment.callEndedAt,
         suggestions: (s?.suggestions ?? []).map((x) => ({ id: x.id, kind: x.kind, content: x.content, rationale: x.rationale, evidenceLevel: x.evidenceLevel, sourceRef: x.sourceRef, status: x.status })) }} /></>);

@@ -13,7 +13,7 @@ const BEFORE: [TextKey, string, number][] = [['reason', 'Motivo de consulta', 2]
 const AFTER: [TextKey, string, number][] = [['exam', 'Examen físico', 3], ['impression', 'Impresión diagnóstica', 3]];
 const AUTOSAVE_MS = 2000;
 
-export function ConsultForm({ encounterId, patientId, rev, initial, ai }: { encounterId: string; patientId: string; rev: number; initial: Fields; ai: AiInit }) {
+export function ConsultForm({ encounterId, patientId, appointmentId, rev, initial, ai }: { encounterId: string; patientId: string; appointmentId: string | null; rev: number; initial: Fields; ai: AiInit }) {
   const router = useRouter();
   const [f, setF] = useState<Fields>(initial);
   const [status, setStatus] = useState<{ kind: 'idle' | 'dirty' | 'saving' | 'saved' | 'error'; text?: string }>({ kind: 'idle' });
@@ -60,7 +60,7 @@ export function ConsultForm({ encounterId, patientId, rev, initial, ai }: { enco
   const submit = async (intent: 'draft' | 'sign') => {
     setBusy(true);
     const ok = await save(intent);
-    if (ok && intent === 'sign') router.push(`/doctor/pacientes/${patientId}?firmada=1`);
+    if (ok && intent === 'sign') router.push(`/doctor/pacientes/${patientId}?firmada=1${appointmentId ? `&turno=${appointmentId}` : ''}`);
     else setBusy(false);
   };
 

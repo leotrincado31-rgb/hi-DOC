@@ -396,6 +396,8 @@ model Appointment {
 
   encounter  Encounter?
   review     Review?
+  fee         Int?         // valor de la consulta en el consultorio (pesos enteros)
+  collections Collection[]
 
   @@index([doctorId, startsAt])
   @@index([patientId, startsAt])
@@ -721,4 +723,22 @@ model Feedback {
   status    String   @default("NEW") // NEW | READ
   createdAt DateTime @default(now())
   @@index([status, createdAt])
+}
+
+// Cobro registrado por el profesional. No se borra: se anula con motivo.
+model Collection {
+  id            String      @id @default(cuid())
+  appointmentId String
+  appointment   Appointment @relation(fields: [appointmentId], references: [id])
+  amount        Int
+  method        String      // CASH | DEBIT | CREDIT | TRANSFER | OTHER
+  note          String?
+  createdBy     String
+  createdAt     DateTime    @default(now())
+  voidedAt      DateTime?
+  voidedBy      String?
+  voidReason    String?
+
+  @@index([appointmentId])
+  @@index([createdAt])
 }
