@@ -17,7 +17,7 @@ test('opiniones: bloquea emails, links y teléfonos; permite texto normal', () =
   assert.equal(findPII('Excelente trato, muy puntual'), null);
 });
 test('emails: se registran una sola vez y sin proveedor quedan NOT_CONFIGURED (no se simula el envío)', async () => {
-  const a = await db.appointment.findFirstOrThrow({ where: { status: { not: 'CANCELLED_BY_PATIENT' } } });
+  const a = await db.appointment.findFirstOrThrow({ where: { status: { not: 'CANCELLED_BY_PATIENT' }, patient: { createdByDoctorId: null } } });
   await db.emailOutbox.deleteMany({ where: { refId: a.id } });
   await notifyAppointment(a.id, 'APPT_CONFIRM'); await notifyAppointment(a.id, 'APPT_CONFIRM');
   const rows = await db.emailOutbox.findMany({ where: { refId: a.id } });
