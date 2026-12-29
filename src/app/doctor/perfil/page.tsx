@@ -1,3 +1,4 @@
+import { FileInput } from '@/components/FileInput';
 import { db } from '@/lib/db';
 import { currentDoctor } from '@/modules/clinical/access';
 import { PageTitle } from '@/components/Shell';
@@ -23,5 +24,5 @@ export default async function Perfil() {
       <section className="card"><h2 className="mb-1 font-bold text-brand-900">Verificación de credenciales</h2>
         <p className="mb-3 text-sm text-slate-600">Subí tu título, matrícula y certificados. Nuestro equipo los revisa y activa la insignia de perfil verificado.</p>
         <ul className="mb-3 space-y-1 text-sm">{creds.map((c) => <li key={c.id} className="rounded-lg bg-mist px-3 py-1.5">{c.label} · {c.reviewed ? '✓ revisado' : 'pendiente'}</li>)}</ul>
-        <Form action={uploadCredential} submit="Enviar documentación"><input name="label" placeholder="Ej: Título de grado" className="input" required /><input name="file" type="file" accept="application/pdf,image/*" className="input" required /></Form></section></div></>);
+        <Form action={uploadCredential} submit="Enviar documentación"><input name="label" placeholder="Ej: Título de grado" className="input" required /><FileInput aria-label="Archivo" /></Form></section></div></>);
 }

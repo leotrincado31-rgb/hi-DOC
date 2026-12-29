@@ -14,6 +14,8 @@ const securityHeaders = [
 ];
 export default {
   poweredByHeader: false,
+  env: { NEXT_PUBLIC_MAX_UPLOAD_MB: process.env.VERCEL ? '4' : '15' },
+  experimental: { serverActions: { bodySizeLimit: '16mb' } }, // por defecto Next corta en 1 MB
   serverExternalPackages: ['@prisma/client', 'bcryptjs'],
   async headers() { return [{ source: '/(.*)', headers: securityHeaders }]; },
 };

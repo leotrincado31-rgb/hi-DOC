@@ -1,4 +1,5 @@
 'use server';
+import { TOO_BIG } from '@/lib/upload-limit';
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { db } from '@/lib/db';
@@ -35,7 +36,7 @@ export async function uploadCredential(_: ActionState, fd: FormData): Promise<Ac
   const f = fd.get('file'); const label = String(fd.get('label') ?? '').trim().slice(0, 100);
   if (!(f instanceof File) || !f.size || !label) return { error: 'Completá la descripción y elegí un archivo' };
   const ext = ALLOWED_MIME[f.type];
-  if (!ext || f.size > MAX_UPLOAD_BYTES) return { error: 'Archivo no permitido o mayor a 15 MB' };
+  if (!ext || f.size > MAX_UPLOAD_BYTES) return { error: ext ? TOO_BIG : 'Formato no permitido (PDF, JPG, PNG, WEBP, HEIC)' };
   const doc = await db.doctor.findUniqueOrThrow({ where: { userId: s.uid } });
   const key = await storage.put(Buffer.from(await f.arrayBuffer()), ext);
   await db.doctorCredential.create({ data: { doctorId: doc.id, label, storageKey: key, mimeType: f.type } });

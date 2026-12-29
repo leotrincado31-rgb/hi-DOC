@@ -1,4 +1,5 @@
 'use server';
+import { TOO_BIG } from '@/lib/upload-limit';
 import { z } from 'zod';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
@@ -34,7 +35,7 @@ export async function uploadDocument(_: ActionState, fd: FormData): Promise<Acti
   const s = await requireRole('DOCTOR', 'PATIENT');
   const file = fd.get('file');
   if (!(file instanceof File) || file.size === 0) return { error: 'Elegí un archivo' };
-  if (file.size > MAX_UPLOAD_BYTES) return { error: 'El archivo supera los 15 MB' };
+  if (file.size > MAX_UPLOAD_BYTES) return { error: TOO_BIG };
   const ext = ALLOWED_MIME[file.type];
   if (!ext) return { error: 'Formato no permitido (PDF, JPG, PNG, WEBP, HEIC)' };
   const buf = Buffer.from(await file.arrayBuffer());

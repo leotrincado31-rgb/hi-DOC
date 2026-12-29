@@ -26,4 +26,5 @@ LEGAL_EMAIL=
 4. Si el código a probar no está en la rama principal: **Settings → Environments → Production → Branch**, elegí la rama y hacé un push.
 
 ## Límites
-Los archivos subidos (estudios, adjuntos) no se conservan. Para conservarlos, configurá `STORAGE_DRIVER=s3` con un almacenamiento compatible.
+- Archivos de hasta 4 MB (límite de Vercel). Se guardan en la base de datos; con uso real, configurá `STORAGE_DRIVER=s3`.
+- Emails sin configurar: a un médico nuevo se le confirma el email desde Admin → Usuarios.

@@ -795,3 +795,10 @@ model MpPayment {
   collectionId String
   createdAt    DateTime @default(now())
 }
+
+// Archivos cuando STORAGE_DRIVER=db (servidores sin disco propio).
+model StoredFile {
+  key       String   @id
+  data      Bytes
+  createdAt DateTime @default(now())
+}

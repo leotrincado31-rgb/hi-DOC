@@ -1,4 +1,5 @@
 'use client';
+import { MAX_UPLOAD_MB, TOO_BIG } from '@/lib/upload-limit';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 type Role = 'DOCTOR' | 'PATIENT';
@@ -185,7 +186,7 @@ export function CallRoom({ appointmentId, role, peerName, hcHref, reviewHref, ai
   const [text, setText] = useState('');
   const send = async (e: React.FormEvent) => { e.preventDefault(); const b = text.trim(); if (!b) return; setText(''); await post('chat', { body: b }); };
   const sendFile = async (f: File | undefined) => {
-    if (!f) return; const fd = new FormData(); fd.append('file', f);
+    if (!f) return; if (f.size > MAX_UPLOAD_MB * 1024 * 1024) { setErr(TOO_BIG); return; } const fd = new FormData(); fd.append('file', f);
     const r = await fetch(`${base}/file`, { method: 'POST', body: fd }); if (!r.ok) setErr(await r.text());
   };
   const renderBody = (b: string) => { const m = b.match(/^📎 \[\[doc:(\w+)\]\] (.*)$/); return m ? <a className="underline" target="_blank" href={`/api/documents/${m[1]}`}>📎 {m[2]}</a> : b; };
