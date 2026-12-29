@@ -20,9 +20,10 @@ async function main() {
 
   if (process.env.SEED_DEMO !== '1') return console.log('Catálogos cargados (sin datos demo).');
   // En un sitio publicado la clave de las cuentas demo la elige quien despliega (DEMO_PASSWORD)
+  // y se cambia editando esa variable y volviendo a desplegar.
   const pass = await bcrypt.hash(process.env.DEMO_PASSWORD || 'Demo-HiDoc-2026', 10);
   const mk = (email: string, role: 'ADMIN' | 'DOCTOR' | 'PATIENT', firstName: string, lastName: string) =>
-    db.user.upsert({ where: { email }, update: {}, create: { email, role, firstName, lastName, passwordHash: pass, emailVerified: true } });
+    db.user.upsert({ where: { email }, update: process.env.DEMO_PASSWORD ? { passwordHash: pass } : {}, create: { email, role, firstName, lastName, passwordHash: pass, emailVerified: true } });
   await mk('admin@hidoc.demo', 'ADMIN', 'Admin', 'HI DOC');
   const free = (await db.plan.findUnique({ where: { code: 'FREE' } }))!;
   const prem = (await db.plan.findUnique({ where: { code: 'PREMIUM' } }))!;
