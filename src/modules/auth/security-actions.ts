@@ -1,4 +1,5 @@
 'use server';
+import { emailConfigured } from '@/lib/mail';
 import bcrypt from 'bcryptjs';
 import { randomBytes } from 'node:crypto';
 import { redirect } from 'next/navigation';
@@ -69,11 +70,14 @@ export async function disableTotp(_: S, fd: FormData): Promise<S> {
   await audit(s.uid, '2FA_DISABLED', 'User', s.uid); revalidatePath('/cuenta/seguridad'); return { ok: 'Verificación en dos pasos desactivada.' };
 }
 
-export async function resendVerification() {
+export async function resendVerification(_: S, _fd: FormData): Promise<S> {
   const s = await getSession(); if (!s) redirect('/login');
-  if (!(await rateLimitDb(`verify:${s.uid}`, 3, 60 * 60_000))) return;
+  if (!emailConfigured()) return { error: 'El envío de emails todavía no está activado en este sitio. Pedile a la administración que confirme tu cuenta.' };
+  if (!(await rateLimitDb(`verify:${s.uid}`, 3, 60 * 60_000))) return { error: 'Ya pediste varios enlaces. Probá de nuevo en una hora.' };
   const u = await db.user.findUniqueOrThrow({ where: { id: s.uid } });
-  if (!u.emailVerified) await sendVerificationEmail(u.id, u.email, u.firstName);
+  if (u.emailVerified) return { ok: 'Tu email ya está confirmado.' };
+  const sent = await sendVerificationEmail(u.id, u.email, u.firstName);
+  return sent.status === 'SENT' ? { ok: `Te enviamos el enlace a ${u.email}. Si no lo ves, revisá el correo no deseado.` } : { error: 'No pudimos enviar el email. Probá más tarde.' };
 }
 
 /** Recuperación: responde siempre igual exista o no la cuenta (no revela qué emails están registrados). */

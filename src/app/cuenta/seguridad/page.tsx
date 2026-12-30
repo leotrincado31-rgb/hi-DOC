@@ -19,7 +19,7 @@ export default async function Seg({ searchParams }: { searchParams: Promise<{ ob
     <Link href={back} className="text-sm text-brand-600">← Volver</Link><h1 className="text-2xl font-bold text-brand-900">Seguridad de la cuenta</h1>
     {sp.obligatorio && <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Para el personal de administración la verificación en dos pasos es obligatoria.</p>}
     <section className="card"><h2 className="font-bold text-brand-900">Email</h2><p className="mt-1 text-sm">{u.email} — {u.emailVerified ? <b className="text-teal-700">confirmado</b> : <b className="text-amber-700">sin confirmar</b>}</p>
-      {!u.emailVerified && <form action={resendVerification} className="mt-2"><button className="text-sm text-brand-600 underline">Reenviar enlace de confirmación</button></form>}</section>
+      {!u.emailVerified && <Form action={resendVerification} submit="Reenviar enlace de confirmación" className="mt-3 max-w-xs">{null}</Form>}</section>
     <section className="card"><h2 className="font-bold text-brand-900">Verificación en dos pasos (app autenticadora)</h2>
       {u.totpEnabled ? <><p className="mt-1 text-sm text-teal-700">Activada.</p>
         {s.role !== 'ADMIN' && s.role !== 'SUPPORT' && <div className="mt-3"><Form action={disableTotp} submit="Desactivar"><Field label="Contraseña" name="password" type="password" required /><Field label="Código actual" name="code" inputMode="numeric" autoComplete="one-time-code" required /></Form></div>}</>

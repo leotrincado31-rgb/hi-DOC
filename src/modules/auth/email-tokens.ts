@@ -19,7 +19,7 @@ export async function consumeToken(token: string, kind: 'VERIFY_EMAIL' | 'RESET'
 }
 export async function sendVerificationEmail(userId: string, email: string, firstName: string) {
   const token = await issueToken(userId, 'VERIFY_EMAIL', 48 * 3_600_000);
-  await queueEmail('VERIFY_EMAIL', token.slice(0, 16), email, 'Confirmá tu email en HI DOC!', `Hola ${firstName}, confirmá tu email ingresando acá (vence en 48 h):\n${base()}/verificar-email/${token}\n\nSi no creaste la cuenta, ignorá este mensaje.`);
+  return queueEmail('VERIFY_EMAIL', token.slice(0, 16), email, 'Confirmá tu email en HI DOC!', `Hola ${firstName}, confirmá tu email ingresando acá (vence en 48 h):\n${base()}/verificar-email/${token}\n\nSi no creaste la cuenta, ignorá este mensaje.`);
 }
 export async function sendResetEmail(userId: string, email: string) {
   const token = await issueToken(userId, 'RESET', 3_600_000);
