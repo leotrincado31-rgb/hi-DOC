@@ -1,7 +1,8 @@
 'use server';
 import { z } from 'zod';
 import { redirect } from 'next/navigation';
-import { currentStaff } from '@/modules/staff/access';
+import { currentStaff, doctorStaff } from '@/modules/staff/access';
+import { waNumber } from './whatsapp';
 import { bookForPatient, rescheduleForDoctor, rescheduleByPatient } from './service';
 import { revalidatePath } from 'next/cache';
 import { Prisma } from '@prisma/client';
@@ -163,4 +164,24 @@ export async function doctorReschedule(_: ActionState, fd: FormData): Promise<Ac
   if (!r.ok) return { error: r.error };
   refresh();
   return { ok: 'Turno reprogramado.' };
+}
+
+/** Número del consultorio desde el que se avisa a los pacientes. Vacío = quitarlo. Sólo el profesional. */
+export async function saveWhatsapp(_: ActionState, fd: FormData): Promise<ActionState> {
+  const { actor } = await doctorStaff();
+  const raw = String(fd.get('whatsapp') ?? '').trim();
+  const whatsapp = raw ? waNumber(raw) : null;
+  if (raw && !whatsapp) return { error: 'Número incompleto: escribilo con código de área, por ejemplo 264 412 3456.' };
+  await db.doctor.update({ where: { id: actor.doctorId }, data: { whatsapp } });
+  await audit(actor.uid, 'DOCTOR_WHATSAPP', 'Doctor', actor.doctorId);
+  revalidatePath('/doctor/agenda', 'layout');
+  return { ok: whatsapp ? 'Número guardado.' : 'Número quitado.' };
+}
+/** Deja asentado que se abrió el recordatorio. No prueba que se haya enviado: eso sólo lo sabe WhatsApp. */
+export async function markWhatsapp(id: string) {
+  const { actor, base } = await currentStaff();
+  const a = await db.appointment.findFirst({ where: { id: String(id), doctorId: actor.doctorId }, select: { id: true, startsAt: true } });
+  if (!a) return;
+  await audit(actor.uid, 'APPT_WHATSAPP', 'Appointment', a.id, { startsAt: a.startsAt.toISOString() });
+  revalidatePath(`${base}/agenda`, 'layout');
 }

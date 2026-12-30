@@ -31,7 +31,8 @@ export async function AgendaView({ staff, dia }: { staff: Staff; dia?: string })
       <form className="flex gap-2"><input type="date" name="dia" defaultValue={day} key={day} className="input" aria-label="Día" /><button className="btn-ghost">Ver</button></form>
       <Link href={`?dia=${shift(1)}`} className="btn-ghost" aria-label="Día siguiente">→</Link>
       {day !== today && <Link href={`${base}/agenda`} className="btn-ghost">Hoy</Link>}
-      <Link href={`${base}/agenda/nuevo?dia=${day}`} className="btn-primary ml-auto">+ Dar turno</Link></div>
+      <Link href={`${base}/agenda/recordatorios`} className="btn-ghost ml-auto">Recordatorios</Link>
+      <Link href={`${base}/agenda/nuevo?dia=${day}`} className="btn-primary">+ Dar turno</Link></div>
     <h2 className="mb-2 font-bold text-brand-900 first-letter:uppercase">{dayLabel(day)}</h2>
     <p className="mb-3 flex flex-wrap gap-2 text-xs">{counters.map(([l, n]) => <span key={l} className="badge bg-slate-100 text-slate-600">{l}: <b>{n}</b></span>)}</p>
     {total > 0 && <p className="mb-3 text-sm">Cobrado este día: <b className="num">{money(total, doctor.currency)}</b> <span className="text-slate-500">({cash.map((c) => `${METHOD_LABEL[c.method as Method].toLowerCase()} ${money(c._sum.amount, doctor.currency)}`).join(' · ')})</span></p>}

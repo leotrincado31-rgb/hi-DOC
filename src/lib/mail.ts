@@ -12,10 +12,12 @@ export async function queueEmail(kind: string, refId: string, toEmail: string, s
   const key = process.env.RESEND_API_KEY;
   if (!key) return db.emailOutbox.update({ where: { id: row.id }, data: { status: 'NOT_CONFIGURED' } });
   try {
-    const r = await fetch('https://api.resend.com/emails', {
+    const send = () => fetch('https://api.resend.com/emails', {
       method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ from: process.env.MAIL_FROM ?? 'HI DOC! <no-reply@hidoc.app>', to: [toEmail], subject, text: body }),
     });
+    let r = await send();
+    for (let i = 0; r.status === 429 && i < 3; i++) { await new Promise((ok) => setTimeout(ok, 1000)); r = await send(); } // límite por segundo
     if (!r.ok) throw new Error(`Resend ${r.status}`);
     return db.emailOutbox.update({ where: { id: row.id }, data: { status: 'SENT', sentAt: new Date() } });
   } catch (e) {

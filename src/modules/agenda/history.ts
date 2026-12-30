@@ -17,7 +17,7 @@ export async function appointmentHistory(id: string) {
       const m = (l.meta ?? {}) as { from?: string; to?: string; status?: string; amount?: number; method?: Method };
       const paid = () => `${money(m.amount)}${m.method ? ` (${METHOD_LABEL[m.method].toLowerCase()})` : ''}`;
       const what = l.action === 'APPT_PAYMENT' ? `Cobro de ${paid()}` : l.action === 'APPT_PAYMENT_VOID' ? `Cobro anulado: ${paid()}` : l.action === 'APPT_FEE' ? `Valor de la consulta: ${money(m.amount)}`
-        : l.action === 'APPT_BOOK' ? 'Turno creado' : l.action === 'APPT_CANCEL' ? 'Turno cancelado'
+        : l.action === 'APPT_WHATSAPP' ? 'Recordatorio abierto en WhatsApp' : l.action === 'APPT_BOOK' ? 'Turno creado' : l.action === 'APPT_CANCEL' ? 'Turno cancelado'
         : l.action === 'APPT_RESCHEDULE' ? `Reprogramado${m.from && m.to ? `: de ${fmtDateTime(new Date(m.from))} a ${fmtDateTime(new Date(m.to))}` : ''}`
         : `Marcado como ${STATUS[m.status ?? ''] ?? m.status}`;
       return { at: l.createdAt, text: what, by: l.user ? `${l.user.firstName} ${l.user.lastName}` : '' };

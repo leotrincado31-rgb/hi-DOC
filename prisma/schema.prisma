@@ -181,6 +181,7 @@ model Doctor {
   degree           String?
   languages        String[] @default(["es"])
   modality         Modality @default(BOTH)
+  whatsapp         String?            // número del consultorio (549…), desde el que se avisa a los pacientes
   consultationFee  Int?               // en moneda local (centavos no; pesos enteros)
   currency         String   @default("ARS")
   additionalInfo   String?
